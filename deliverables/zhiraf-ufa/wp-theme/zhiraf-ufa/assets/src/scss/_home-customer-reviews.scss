@@ -207,22 +207,6 @@
   font-weight: 600;
 }
 
-.home-reviews__shot {
-  margin: 0;
-  height: 11.5rem;
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  background: #fff;
-}
-
-.home-reviews__shot-img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: top center;
-}
-
 .home-reviews__clamp {
   position: relative;
   display: flex;

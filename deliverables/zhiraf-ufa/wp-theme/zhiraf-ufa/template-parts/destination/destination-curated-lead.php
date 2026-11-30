@@ -1,6 +1,6 @@
 <?php
 /**
- * Curated destination — bottom lead form (phone + messenger) on a calm shell.
+ * Destination landing — compact bottom lead banner.
  *
  * @package Zhiraf_Ufa
  * @var array $args { dest: array, dest_slug: string }.
@@ -20,9 +20,24 @@ $from_city = function_exists( 'zhiraf_ufa_destination_departure_genitive' )
 	? zhiraf_ufa_destination_departure_genitive( $dest )
 	: 'Уфы';
 $bg        = function_exists( 'zhiraf_ufa_lead_atmosphere_image' ) ? zhiraf_ufa_lead_atmosphere_image() : array();
+$dest_name = ! empty( $dest['name'] ) ? (string) $dest['name'] : $dest_slug;
+$heading   = ! empty( $dest['cta_banner_title'] )
+	? (string) $dest['cta_banner_title']
+	: sprintf(
+		/* translators: 1: destination name, 2: departure city in genitive */
+		__( 'Подберём тур в %1$s из %2$s под ваш бюджет и даты', 'zhiraf-ufa' ),
+		$dest_name,
+		$from_city
+	);
+$cta_message = sprintf(
+	/* translators: 1: destination name, 2: departure city in genitive */
+	__( 'Заявка с посадочной: направление «%1$s», вылет из %2$s. Связаться по указанному контакту.', 'zhiraf-ufa' ),
+	$dest_name,
+	$from_city
+);
 ?>
-<section class="section dest-landing-cta dest-landing-cta--personal" id="dest-lead">
-	<div class="container container--narrow">
+<section class="section dest-landing-cta dest-landing-cta--personal dest-landing-cta--banner" id="dest-lead">
+	<div class="container">
 		<div class="dest-landing-cta__shell">
 			<?php if ( ! empty( $bg['url'] ) ) : ?>
 				<img
@@ -36,56 +51,26 @@ $bg        = function_exists( 'zhiraf_ufa_lead_atmosphere_image' ) ? zhiraf_ufa_
 				/>
 			<?php endif; ?>
 			<div class="dest-landing-cta__veil" aria-hidden="true"></div>
-			<div class="dest-landing-cta__content">
-				<h2><?php esc_html_e( 'Нужно обсудить поездку?', 'zhiraf-ufa' ); ?></h2>
-				<p class="dest-landing-cta__lead">
-					<?php
-					$cta_lead = ! empty( $dest['cta_lead'] ) ? $dest['cta_lead'] : __( 'Оставьте контакты — перезвоним в рабочее время и предложим 2–4 варианта под ваш бюджет.', 'zhiraf-ufa' );
-					echo esc_html( $cta_lead );
-					?>
-				</p>
+			<div class="dest-landing-cta__content dest-landing-cta__content--banner">
+				<h2 class="dest-landing-cta__title"><?php echo esc_html( $heading ); ?></h2>
 				<?php
-				$dest_name_cta = ! empty( $dest['name'] ) ? (string) $dest['name'] : $dest_slug;
-				$cta_message   = sprintf(
-					/* translators: 1: destination name, 2: departure city in genitive */
-					__( 'Здравствуйте! Помогите выбрать отель по направлению «%1$s» — вылет из %2$s, даты и состав в сообщении.', 'zhiraf-ufa' ),
-					$dest_name_cta,
-					$from_city
-				);
+				if ( function_exists( 'zhiraf_ufa_render_unified_lead_form' ) ) {
+					zhiraf_ufa_render_unified_lead_form(
+						array(
+							'layout'            => 'banner',
+							'form_context'      => 'dest-' . $dest_slug,
+							'consent_id'        => 'dest-lead-' . $dest_slug,
+							'message'           => $cta_message,
+							'tour'              => ! empty( $dest['quiz_prefill'] ) ? (string) $dest['quiz_prefill'] : '',
+							'destination'       => $dest_name,
+							'destination_slug'  => $dest_slug,
+							'lead_tour_attr'    => true,
+							'express_pick'      => '',
+							'submit_label'      => __( 'Подобрать тур', 'zhiraf-ufa' ),
+						)
+					);
+				}
 				?>
-				<div class="unified-lead-form-panel">
-					<?php
-					if ( function_exists( 'zhiraf_ufa_render_unified_lead_form' ) ) {
-						zhiraf_ufa_render_unified_lead_form(
-							array(
-								'form_context'        => 'dest-' . $dest_slug,
-								'consent_id'          => 'dest-lead-' . $dest_slug,
-								'messenger_variant'   => 'quiz',
-								'message'             => $cta_message,
-								'message_placeholder' => ! empty( $dest['cta_message_placeholder'] ) ? (string) $dest['cta_message_placeholder'] : __( 'Даты, состав, бюджет', 'zhiraf-ufa' ),
-								'tour'                => ! empty( $dest['quiz_prefill'] ) ? (string) $dest['quiz_prefill'] : '',
-								'destination'         => $dest_name_cta,
-								'destination_slug'    => $dest_slug,
-								'lead_tour_attr'      => true,
-								'express_pick'        => '',
-								'show_expert'         => true,
-								'departure_from'      => $from_city,
-							)
-						);
-					}
-					?>
-				</div>
-				<p class="dest-landing-cta__alt">
-					<button type="button" class="btn btn--outline btn--sm" data-quiz-open data-quiz-prefill="<?php echo esc_attr( $dest['quiz_prefill'] ?? '' ); ?>">
-						<?php esc_html_e( 'Или пройти квиз', 'zhiraf-ufa' ); ?></button>
-				</p>
-				<p class="dest-landing-cta__meta">
-					<a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php esc_html_e( 'На главную', 'zhiraf-ufa' ); ?></a>
-					<span aria-hidden="true"> · </span>
-					<a href="<?php echo esc_url( home_url( '/kontakty/' ) ); ?>"><?php esc_html_e( 'Контакты', 'zhiraf-ufa' ); ?></a>
-					<span aria-hidden="true"> · </span>
-					<a href="tel:+79018105018" data-track="phone"><?php esc_html_e( '+7 901 810-50-18', 'zhiraf-ufa' ); ?></a>
-				</p>
 			</div>
 		</div>
 	</div>

@@ -4571,9 +4571,38 @@ details[open] > .faq-home__question::after {
   padding: 1.25rem 1rem 1.35rem;
 }
 
+.dest-landing-cta--banner .dest-landing-cta__shell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: clamp(15.5rem, 28vw, 26.25rem);
+  padding: clamp(1.35rem, 3vw, 2.25rem) clamp(1rem, 3vw, 2rem);
+}
+
 .dest-landing-cta__photo,
 .dest-landing-cta__veil {
   display: none;
+}
+
+.dest-landing-cta--banner .dest-landing-cta__photo,
+.dest-landing-cta--banner .dest-landing-cta__veil {
+  display: block;
+}
+
+.dest-landing-cta--banner .dest-landing-cta__photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+}
+
+.dest-landing-cta--banner .dest-landing-cta__veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(165deg, rgba(48, 34, 28, 0.48) 0%, rgba(38, 26, 22, 0.55) 100%);
 }
 
 .dest-landing-cta__content {
@@ -4582,8 +4611,23 @@ details[open] > .faq-home__question::after {
   text-align: center;
 }
 
-.dest-landing-cta__content > h2 {
+.dest-landing-cta__content--banner {
+  width: 100%;
+  max-width: 42rem;
+  margin: 0 auto;
+}
+
+.dest-landing-cta__content > h2,
+.dest-landing-cta__title {
   margin: 0 0 0.5rem;
+}
+
+.dest-landing-cta--banner .dest-landing-cta__title {
+  margin: 0 0 clamp(1rem, 2.5vw, 1.35rem);
+  color: #fff;
+  font-size: clamp(1.35rem, 2.8vw, 1.75rem);
+  line-height: 1.25;
+  font-weight: 800;
 }
 
 .dest-landing-cta__lead {
@@ -4629,10 +4673,10 @@ details[open] > .faq-home__question::after {
 }
 
 @media (min-width: 768px) {
-  .dest-landing-cta--personal .dest-landing-cta__shell {
+  .dest-landing-cta--personal:not(.dest-landing-cta--banner) .dest-landing-cta__shell {
     padding: clamp(1.75rem, 3vw, 2.5rem);
   }
-  .dest-landing-cta__photo {
+  .dest-landing-cta--personal:not(.dest-landing-cta--banner) .dest-landing-cta__photo {
     display: block;
     position: absolute;
     inset: 0;
@@ -4641,17 +4685,17 @@ details[open] > .faq-home__question::after {
     object-fit: cover;
     z-index: 0;
   }
-  .dest-landing-cta__veil {
+  .dest-landing-cta--personal:not(.dest-landing-cta--banner) .dest-landing-cta__veil {
     display: block;
     position: absolute;
     inset: 0;
     z-index: 1;
     background: linear-gradient(160deg, rgba(62, 42, 32, 0.45), rgba(42, 28, 22, 0.5));
   }
-  .dest-landing-cta--personal .dest-landing-cta__content > h2,
-  .dest-landing-cta--personal .dest-landing-cta__lead,
-  .dest-landing-cta--personal .dest-landing-cta__meta,
-  .dest-landing-cta--personal .dest-landing-cta__meta a {
+  .dest-landing-cta--personal:not(.dest-landing-cta--banner) .dest-landing-cta__content > h2,
+  .dest-landing-cta--personal:not(.dest-landing-cta--banner) .dest-landing-cta__lead,
+  .dest-landing-cta--personal:not(.dest-landing-cta--banner) .dest-landing-cta__meta,
+  .dest-landing-cta--personal:not(.dest-landing-cta--banner) .dest-landing-cta__meta a {
     color: #fff;
   }
 }
@@ -4867,6 +4911,79 @@ details[open] > .faq-home__question::after {
   color: var(--color-muted);
 }
 
+.unified-lead-form--banner {
+  width: 100%;
+  max-width: 40rem;
+  margin: 0 auto;
+}
+
+.unified-lead-form__banner-row {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.unified-lead-form__banner-field {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.unified-lead-form__banner-input {
+  width: 100%;
+  height: 3.125rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 999px;
+  font-size: 1rem;
+  background: #fff;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+}
+
+.unified-lead-form__banner-input:focus {
+  outline: 2px solid #c85a32;
+  outline-offset: 2px;
+}
+
+.unified-lead-form__banner-submit {
+  flex: 0 0 auto;
+  min-height: 3.125rem;
+  padding: 0 1.35rem;
+  background: #c85a32;
+  border-color: #c85a32;
+  font-size: 1rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.unified-lead-form__banner-note {
+  margin: 0.75rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.unified-lead-form__banner-note a {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.unified-lead-form--banner .unified-lead-form__status {
+  margin-top: 0.5rem;
+  color: #fff;
+}
+
+@media (max-width: 767px) {
+  .unified-lead-form__banner-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .unified-lead-form__banner-submit {
+    width: 100%;
+  }
+}
 .unified-lead-form-panel {
   background: var(--color-white);
   border: 1px solid rgba(43, 43, 43, 0.06);

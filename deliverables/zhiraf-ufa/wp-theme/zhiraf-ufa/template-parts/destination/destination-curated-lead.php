@@ -19,7 +19,11 @@ if ( '' === $dest_slug || empty( $dest ) ) {
 $from_city = function_exists( 'zhiraf_ufa_destination_departure_genitive' )
 	? zhiraf_ufa_destination_departure_genitive( $dest )
 	: 'Уфы';
-$bg        = function_exists( 'zhiraf_ufa_lead_atmosphere_image' ) ? zhiraf_ufa_lead_atmosphere_image() : array();
+$bg        = function_exists( 'zhiraf_ufa_destination_lead_banner_image' )
+	? zhiraf_ufa_destination_lead_banner_image( $dest_slug )
+	: array();
+$focal     = ! empty( $bg['object_position'] ) ? (string) $bg['object_position'] : 'center 45%';
+$shell_style = '--lead-banner-focal: ' . $focal . ';';
 $dest_name = ! empty( $dest['name'] ) ? (string) $dest['name'] : $dest_slug;
 $heading   = ! empty( $dest['cta_banner_title'] )
 	? (string) $dest['cta_banner_title']
@@ -38,14 +42,14 @@ $cta_message = sprintf(
 ?>
 <section class="section dest-landing-cta dest-landing-cta--personal dest-landing-cta--banner" id="dest-lead">
 	<div class="container">
-		<div class="dest-landing-cta__shell">
+		<div class="dest-landing-cta__shell" style="<?php echo esc_attr( $shell_style ); ?>">
 			<?php if ( ! empty( $bg['url'] ) ) : ?>
 				<img
 					class="dest-landing-cta__photo"
 					src="<?php echo esc_url( (string) $bg['url'] ); ?>"
 					alt=""
-					width="<?php echo esc_attr( (string) ( ! empty( $bg['width'] ) ? (int) $bg['width'] : 1600 ) ); ?>"
-					height="<?php echo esc_attr( (string) ( ! empty( $bg['height'] ) ? (int) $bg['height'] : 900 ) ); ?>"
+					width="<?php echo esc_attr( (string) ( ! empty( $bg['width'] ) ? (int) $bg['width'] : 1920 ) ); ?>"
+					height="<?php echo esc_attr( (string) ( ! empty( $bg['height'] ) ? (int) $bg['height'] : 1080 ) ); ?>"
 					loading="lazy"
 					decoding="async"
 				/>

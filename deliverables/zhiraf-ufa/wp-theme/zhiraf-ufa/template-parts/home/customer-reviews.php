@@ -76,22 +76,6 @@ if ( empty( $reviews ) ) {
 						</div>
 					</header>
 
-					<figure class="home-reviews__shot">
-						<?php
-						zhiraf_ufa_img(
-							$review['image'],
-							sprintf(
-								/* translators: %s: review author name */
-								__( 'Скриншот отзыва: %s', 'zhiraf-ufa' ),
-								$review['author']
-							),
-							'home-reviews__shot-img',
-							true,
-							false
-						);
-						?>
-					</figure>
-
 					<div class="home-reviews__clamp">
 						<?php if ( ! empty( $preview['truncated'] ) ) : ?>
 							<input class="home-reviews__expand" type="checkbox" id="<?php echo esc_attr( $review_id ); ?>" />

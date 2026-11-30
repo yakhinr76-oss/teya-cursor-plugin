@@ -22,4 +22,6 @@
 | about-office-gagarin-home.jpg | **Клиент** | Команда в офисе (главная + второй кадр /o-nas/) |
 | blog-cover-01.jpg | Pexels | https://www.pexels.com/photo/2960885/ — Pexels License |
 
+| reviews/*.webp | **Клиент** | Скриншоты реальных отзывов с Яндекс Карт и Google (ноябрь 2026), webp из uploads `reviews-zhiraf` |
+
 Downloaded 2026-10-17 for local theme assets only (no hotlinking in HTML).

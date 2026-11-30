@@ -47,7 +47,14 @@ if ( empty( $reviews ) ) {
 			<?php endif; ?>
 		</div>
 
-		<div class="home-reviews__grid">
+		<div class="home-reviews__carousel" data-reviews-carousel>
+			<div
+				class="home-reviews__viewport"
+				tabindex="0"
+				aria-roledescription="<?php echo esc_attr__( 'карусель', 'zhiraf-ufa' ); ?>"
+				aria-label="<?php echo esc_attr__( 'Отзывы клиентов', 'zhiraf-ufa' ); ?>"
+			>
+				<div class="home-reviews__track">
 			<?php foreach ( $reviews as $index => $review ) : ?>
 				<?php
 				$preview   = function_exists( 'zhiraf_ufa_review_text_preview' )
@@ -112,6 +119,17 @@ if ( empty( $reviews ) ) {
 					</p>
 				</article>
 			<?php endforeach; ?>
+				</div>
+			</div>
+			<div class="home-reviews__controls">
+				<button type="button" class="home-reviews__arrow home-reviews__arrow--prev" data-reviews-prev aria-label="<?php echo esc_attr__( 'Предыдущие отзывы', 'zhiraf-ufa' ); ?>">
+					<?php echo zhiraf_ufa_lucide_icon( 'chevron-left', 20 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				</button>
+				<div class="home-reviews__dots" data-reviews-dots></div>
+				<button type="button" class="home-reviews__arrow home-reviews__arrow--next" data-reviews-next aria-label="<?php echo esc_attr__( 'Следующие отзывы', 'zhiraf-ufa' ); ?>">
+					<?php echo zhiraf_ufa_lucide_icon( 'chevron-right', 20 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				</button>
+			</div>
 		</div>
 
 		<div class="home-reviews__actions reveal">

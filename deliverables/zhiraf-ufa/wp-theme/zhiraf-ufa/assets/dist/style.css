@@ -10606,6 +10606,7 @@ a.contacts-card__value:hover {
 /* Homepage: real customer reviews */
 .section--home-reviews {
   padding-block: clamp(2.5rem, 5vw, 4rem);
+  overflow-x: clip;
 }
 
 .home-reviews__head {
@@ -10639,30 +10640,124 @@ a.contacts-card__value:hover {
   font-weight: 700;
 }
 
-.home-reviews__grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1.25rem;
-  align-items: stretch;
+.home-reviews__carousel {
+  min-width: 0;
 }
 
-@media (min-width: 640px) {
-  .home-reviews__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.5rem;
+.home-reviews__viewport {
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  outline: none;
+}
+
+.home-reviews__viewport::-webkit-scrollbar {
+  display: none;
+}
+
+.home-reviews__viewport:focus-visible {
+  outline: 2px solid #c85a32;
+  outline-offset: 4px;
+  border-radius: var(--radius-lg);
+}
+
+.home-reviews__track {
+  display: flex;
+  align-items: stretch;
+  gap: 0.75rem;
+  width: max-content;
+  min-width: 100%;
+}
+
+.home-reviews__controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  margin-top: 1rem;
+}
+
+.home-reviews__arrow {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: #fff;
+  color: #c85a32;
+  cursor: pointer;
+}
+
+.home-reviews__arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.home-reviews__dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+}
+
+.home-reviews__dot {
+  position: relative;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.home-reviews__dot::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: #d9d0c5;
+  transform: translate(-50%, -50%);
+}
+
+.home-reviews__dot[aria-current=true]::after {
+  width: 1.25rem;
+  background: #c85a32;
+}
+
+@media (min-width: 768px) {
+  .home-reviews__track {
+    gap: 1.25rem;
+  }
+  .home-reviews__arrow {
+    display: inline-flex;
   }
 }
-@media (min-width: 1100px) {
-  .home-reviews__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (prefers-reduced-motion: reduce) {
+  .home-reviews__viewport {
+    scroll-behavior: auto;
   }
 }
 .home-reviews__card {
   display: flex;
+  flex: 0 0 calc(100% - 2.75rem);
   flex-direction: column;
   gap: 0.75rem;
-  height: 100%;
+  width: calc(100cqi - 2.75rem);
   min-width: 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
   padding: 1.25rem;
   background: var(--color-white);
   border: 1px solid var(--color-border);
@@ -10670,6 +10765,16 @@ a.contacts-card__value:hover {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
 }
 
+.home-reviews__viewport {
+  container-type: inline-size;
+}
+
+@media (min-width: 768px) {
+  .home-reviews__card {
+    flex-basis: calc((100cqi - 1.25rem) / 2);
+    width: calc((100cqi - 1.25rem) / 2);
+  }
+}
 .home-reviews__card-head {
   display: flex;
   flex-direction: column;
@@ -10704,21 +10809,17 @@ a.contacts-card__value:hover {
 
 .home-reviews__shot {
   margin: 0;
-  height: 168px;
+  height: 11.5rem;
   border-radius: var(--radius-md);
   overflow: hidden;
-  border: 1px solid var(--color-border);
-  background: #f8f8f8;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  background: #fff;
 }
 
 .home-reviews__shot-img {
   display: block;
   width: 100%;
-  height: 168px;
-  object-fit: contain;
+  height: 100%;
+  object-fit: cover;
   object-position: top center;
 }
 

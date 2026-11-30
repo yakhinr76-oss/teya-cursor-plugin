@@ -1952,4 +1952,170 @@
   }
 
   initHubOfferFilters();
+  initReviewsCarousel();
+
+  function initReviewsCarousel() {
+    qsa('[data-reviews-carousel]').forEach(function (root) {
+      var viewport = qs('.home-reviews__viewport', root);
+      var track = qs('.home-reviews__track', root);
+      var cards = qsa('.home-reviews__card', track);
+      var prev = qs('[data-reviews-prev]', root);
+      var next = qs('[data-reviews-next]', root);
+      var dotsWrap = qs('[data-reviews-dots]', root);
+      if (!viewport || !track || !cards.length || !dotsWrap) return;
+
+      var page = 0;
+      var per = 1;
+
+      function perView() {
+        return window.matchMedia('(min-width: 768px)').matches ? 2 : 1;
+      }
+
+      function pageCount() {
+        return Math.max(1, Math.ceil(cards.length / perView()));
+      }
+
+      function gap() {
+        var style = window.getComputedStyle(track);
+        var value = parseFloat(style.columnGap || style.gap || '0');
+        return isNaN(value) ? 0 : value;
+      }
+
+      function smooth() {
+        return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      }
+
+      function layoutCards() {
+        per = perView();
+        var view = viewport.clientWidth;
+        var space = gap();
+        var basis = per === 1 ? Math.max(220, view - 44) : Math.max(220, (view - space) / 2);
+        cards.forEach(function (card, index) {
+          card.style.flexBasis = basis + 'px';
+          card.style.width = basis + 'px';
+          card.style.scrollSnapAlign = index % per === 0 ? 'start' : 'none';
+        });
+      }
+
+      function equalize() {
+        cards.forEach(function (card) {
+          card.style.minHeight = '';
+        });
+        var size = perView();
+        var start;
+        for (start = 0; start < cards.length; start += size) {
+          var slice = [];
+          var max = 0;
+          var i;
+          for (i = start; i < start + size && i < cards.length; i++) {
+            slice.push(cards[i]);
+            max = Math.max(max, cards[i].offsetHeight);
+          }
+          slice.forEach(function (card) {
+            card.style.minHeight = max + 'px';
+          });
+        }
+      }
+
+      function renderDots() {
+        var count = pageCount();
+        dotsWrap.replaceChildren();
+        var i;
+        for (i = 0; i < count; i++) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'home-reviews__dot';
+          btn.setAttribute('aria-label', 'Страница ' + (i + 1) + ' из ' + count);
+          btn.setAttribute('aria-current', i === page ? 'true' : 'false');
+          btn.addEventListener('click', function (event) {
+            var index = Array.prototype.indexOf.call(dotsWrap.children, event.currentTarget);
+            go(index, true);
+          });
+          dotsWrap.appendChild(btn);
+        }
+      }
+
+      function syncControls() {
+        var last = pageCount() - 1;
+        if (prev) prev.disabled = page <= 0;
+        if (next) next.disabled = page >= last;
+        qsa('.home-reviews__dot', dotsWrap).forEach(function (dot, index) {
+          dot.setAttribute('aria-current', index === page ? 'true' : 'false');
+        });
+      }
+
+      function stepSize() {
+        return (cards[0].getBoundingClientRect().width + gap()) * perView();
+      }
+
+      function go(nextPage, animate) {
+        var last = pageCount() - 1;
+        page = Math.max(0, Math.min(last, nextPage));
+        var left = Math.round(stepSize() * page);
+        viewport.scrollTo({ left: left, behavior: animate && smooth() ? 'smooth' : 'auto' });
+        syncControls();
+      }
+
+      function syncFromScroll() {
+        var step = stepSize();
+        if (step <= 1) return;
+        var nextPage = Math.round(viewport.scrollLeft / step);
+        nextPage = Math.max(0, Math.min(pageCount() - 1, nextPage));
+        if (nextPage === page) return;
+        page = nextPage;
+        syncControls();
+      }
+
+      if (prev) {
+        prev.addEventListener('click', function () {
+          go(page - 1, true);
+        });
+      }
+      if (next) {
+        next.addEventListener('click', function () {
+          go(page + 1, true);
+        });
+      }
+
+      viewport.addEventListener('keydown', function (event) {
+        if (event.key === 'ArrowRight') {
+          event.preventDefault();
+          go(page + 1, true);
+        } else if (event.key === 'ArrowLeft') {
+          event.preventDefault();
+          go(page - 1, true);
+        }
+      });
+
+      var scrollTick = 0;
+      viewport.addEventListener('scroll', function () {
+        window.cancelAnimationFrame(scrollTick);
+        scrollTick = window.requestAnimationFrame(syncFromScroll);
+      }, { passive: true });
+
+      track.addEventListener('change', function (event) {
+        if (event.target && event.target.classList && event.target.classList.contains('home-reviews__expand')) {
+          equalize();
+        }
+      });
+
+      var resizeTick = 0;
+      window.addEventListener('resize', function () {
+        window.clearTimeout(resizeTick);
+        resizeTick = window.setTimeout(function () {
+          var first = page * per;
+          layoutCards();
+          renderDots();
+          equalize();
+          page = Math.floor(first / perView());
+          go(page, false);
+        }, 80);
+      });
+
+      layoutCards();
+      renderDots();
+      equalize();
+      go(0, false);
+    });
+  }
 })();

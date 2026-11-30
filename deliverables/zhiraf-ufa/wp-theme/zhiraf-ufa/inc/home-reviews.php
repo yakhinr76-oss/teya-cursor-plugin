@@ -47,6 +47,116 @@ function zhiraf_ufa_review_stars_text( $rating, $max = 5 ) {
 }
 
 /**
+ * Word-boundary preview so a clamped review never ends mid-word.
+ *
+ * @param string $text  Full review.
+ * @param int    $limit Character budget for the collapsed line.
+ * @return array{short:string,truncated:bool}
+ */
+function zhiraf_ufa_review_text_preview( $text, $limit = 220 ) {
+	$text  = trim( (string) $text );
+	$flat  = preg_replace( '/\s+/u', ' ', $text );
+	$flat  = is_string( $flat ) ? trim( $flat ) : $text;
+	$limit = max( 80, (int) $limit );
+
+	$length = function_exists( 'mb_strlen' ) ? mb_strlen( $flat, 'UTF-8' ) : strlen( $flat );
+	if ( $length <= $limit ) {
+		return array(
+			'short'     => $flat,
+			'truncated' => false,
+		);
+	}
+
+	$cut = function_exists( 'mb_substr' ) ? mb_substr( $flat, 0, $limit, 'UTF-8' ) : substr( $flat, 0, $limit );
+	$pos = function_exists( 'mb_strrpos' ) ? mb_strrpos( $cut, ' ', 0, 'UTF-8' ) : strrpos( $cut, ' ' );
+	if ( false !== $pos && $pos > 60 ) {
+		$cut = function_exists( 'mb_substr' ) ? mb_substr( $cut, 0, $pos, 'UTF-8' ) : substr( $cut, 0, $pos );
+	}
+	$cut = rtrim( $cut, " \t.,;:!?-—…" );
+
+	return array(
+		'short'     => $cut,
+		'truncated' => true,
+	);
+}
+
+/**
+ * Whether this request renders the customer reviews block.
+ *
+ * @return bool
+ */
+function zhiraf_ufa_page_shows_customer_reviews() {
+	if ( function_exists( 'is_front_page' ) && is_front_page() ) {
+		return true;
+	}
+	if ( function_exists( 'zhiraf_ufa_is_destination_landing_page' ) && function_exists( 'get_queried_object' ) ) {
+		$post = get_queried_object();
+		if ( $post instanceof WP_Post && zhiraf_ufa_is_destination_landing_page( $post ) ) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/**
+ * Attach Google 4.7 and the visible reviews to the existing TravelAgency node.
+ *
+ * Does not emit a second Organization. Review.itemReviewed points at #organization.
+ *
+ * @param array<string,mixed> $data JSON-LD graph from zhiraf_ufa_json_ld().
+ * @return array<string,mixed>
+ */
+function zhiraf_ufa_attach_reviews_schema( array $data ) {
+	if ( ! zhiraf_ufa_page_shows_customer_reviews() || empty( $data['@graph'] ) || ! is_array( $data['@graph'] ) ) {
+		return $data;
+	}
+
+	$agg = zhiraf_ufa_google_reviews_aggregate();
+	$org_id = '';
+	foreach ( $data['@graph'] as $index => $node ) {
+		if ( ! is_array( $node ) || empty( $node['@type'] ) || 'TravelAgency' !== $node['@type'] ) {
+			continue;
+		}
+		$org_id = ! empty( $node['@id'] ) ? (string) $node['@id'] : '';
+		$data['@graph'][ $index ]['aggregateRating'] = array(
+			'@type'       => 'AggregateRating',
+			'ratingValue' => number_format( (float) $agg['value'], 1, '.', '' ),
+			'reviewCount' => '10',
+			'bestRating'  => '5',
+			'worstRating' => '1',
+		);
+		break;
+	}
+
+	if ( '' === $org_id ) {
+		return $data;
+	}
+
+	foreach ( zhiraf_ufa_home_reviews() as $review ) {
+		$data['@graph'][] = array(
+			'@type'        => 'Review',
+			'author'       => array(
+				'@type' => 'Person',
+				'name'  => (string) $review['author'],
+			),
+			'reviewBody'   => (string) $review['text'],
+			'reviewRating' => array(
+				'@type'       => 'Rating',
+				'ratingValue' => (string) (int) $review['rating'],
+				'bestRating'  => '5',
+				'worstRating' => '1',
+			),
+			'itemReviewed' => array(
+				'@id' => $org_id,
+			),
+		);
+	}
+
+	return $data;
+}
+
+/**
  * Eight real reviews from provided screenshots (texts verbatim).
  *
  * @return array<int,array<string,mixed>>

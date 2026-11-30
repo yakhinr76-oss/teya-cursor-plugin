@@ -401,14 +401,20 @@ function zhiraf_ufa_tour_emirate_region( $resort ) {
  */
 function zhiraf_ufa_normalize_departure_date_ymd( $date ) {
 	$date = trim( (string) $date );
-	if ( preg_match( '/^(\d{4}-\d{2}-\d{2})/', $date, $m ) ) {
-		return $m[1];
+	$ymd  = '';
+	if ( preg_match( '/^(\d{4})-(\d{2})-(\d{2})/', $date, $m ) ) {
+		$ymd = $m[1] . '-' . $m[2] . '-' . $m[3];
+	} elseif ( preg_match( '/^(\d{2})\.(\d{2})\.(\d{4})$/', $date, $m ) ) {
+		$ymd = sprintf( '%s-%s-%s', $m[3], $m[2], $m[1] );
 	}
-	if ( preg_match( '/^(\d{2})\.(\d{2})\.(\d{4})$/', $date, $m ) ) {
-		return sprintf( '%s-%s-%s', $m[3], $m[2], $m[1] );
+	if ( '' === $ymd || ! preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $ymd, $parts ) ) {
+		return '';
+	}
+	if ( ! checkdate( (int) $parts[2], (int) $parts[3], (int) $parts[1] ) ) {
+		return '';
 	}
 
-	return '';
+	return $ymd;
 }
 
 /**

@@ -28,6 +28,8 @@ $tour_field_id       = ! empty( $args['tour_field_id'] ) ? (string) $args['tour_
 $uon_field_id        = ! empty( $args['uon_field_id'] ) ? (string) $args['uon_field_id'] : '';
 $submit_label        = ! empty( $args['submit_label'] ) ? (string) $args['submit_label'] : __( 'Получить расчёт туров в WhatsApp →', 'zhiraf-ufa' );
 $form_classes        = trim( 'zhiraf-form unified-lead-form dest-landing-lead-form ' . $extra_class );
+$show_expert         = ! empty( $args['show_expert'] );
+$expert_from         = ! empty( $args['departure_from'] ) ? (string) $args['departure_from'] : 'Уфы';
 ?>
 <form
 	<?php echo '' !== $form_id ? 'id="' . esc_attr( $form_id ) . '"' : ''; ?>
@@ -36,6 +38,54 @@ $form_classes        = trim( 'zhiraf-form unified-lead-form dest-landing-lead-fo
 	data-form-context="<?php echo esc_attr( $form_context ); ?>"
 	data-messenger-variant="<?php echo esc_attr( $messenger_variant ); ?>"
 >
+	<?php if ( $show_expert && function_exists( 'zhiraf_ufa_destination_lead_expert' ) ) : ?>
+		<?php
+		$expert = zhiraf_ufa_destination_lead_expert( $destination_slug );
+		$expert_name = ! empty( $expert['name'] ) ? (string) $expert['name'] : __( 'менеджер', 'zhiraf-ufa' );
+		$expert_file = ! empty( $expert['image'] ) ? (string) $expert['image'] : '';
+		$expert_photo = ( '' !== $expert_file && function_exists( 'zhiraf_ufa_team_member_portrait' ) )
+			? zhiraf_ufa_team_member_portrait( $expert )
+			: '';
+		?>
+		<div class="lead-expert">
+			<?php if ( '' !== $expert_photo && function_exists( 'zhiraf_ufa_img' ) ) : ?>
+				<?php
+				zhiraf_ufa_img(
+					$expert_photo,
+					sprintf(
+						/* translators: %s: expert name */
+						__( 'Фото: %s', 'zhiraf-ufa' ),
+						$expert_name
+					),
+					'lead-expert__avatar',
+					true
+				);
+				?>
+			<?php else : ?>
+				<span class="lead-expert__placeholder" aria-hidden="true">
+					<?php
+					echo esc_html(
+						function_exists( 'zhiraf_ufa_team_member_initials' )
+							? zhiraf_ufa_team_member_initials( $expert_name )
+							: '?'
+					);
+					?>
+				</span>
+			<?php endif; ?>
+			<p class="lead-expert__text">
+				<?php
+				echo esc_html(
+					sprintf(
+						/* translators: 1: expert first name, 2: departure city in genitive */
+						__( 'На связи %1$s, специалист по направлению. Подскажу нюансы по пляжам, отелям и вылетам из %2$s. Отвечаем в течение 15 минут в рабочее время', 'zhiraf-ufa' ),
+						$expert_name,
+						$expert_from
+					)
+				);
+				?>
+			</p>
+		</div>
+	<?php endif; ?>
 	<?php
 	if ( function_exists( 'zhiraf_ufa_render_messenger_picker' ) ) {
 		zhiraf_ufa_render_messenger_picker(

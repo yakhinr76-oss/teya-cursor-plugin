@@ -487,6 +487,76 @@ function zhiraf_ufa_render_unified_lead_form( $args = array() ) {
 }
 
 /**
+ * Specialist shown above the destination lead form.
+ *
+ * Лиана — Средиземное и Красное море, Алина — Азия и дальние пляжи.
+ *
+ * @param string $dest_slug Destination slug.
+ * @return array<string,mixed>
+ */
+function zhiraf_ufa_destination_lead_expert( $dest_slug ) {
+	$slug  = sanitize_key( (string) $dest_slug );
+	$liana = array( 'turciya', 'egipet', 'rossiya', 'abkhaziya' );
+	$want  = in_array( $slug, $liana, true ) ? 'Лиана' : 'Алина';
+	$found = array();
+
+	if ( function_exists( 'zhiraf_ufa_team_roster' ) ) {
+		foreach ( zhiraf_ufa_team_roster() as $member ) {
+			if ( ! empty( $member['name'] ) && $want === (string) $member['name'] ) {
+				$found = $member;
+				break;
+			}
+		}
+	}
+
+	if ( empty( $found ) ) {
+		$found = array(
+			'name'  => $want,
+			'image' => 'liana' === sanitize_title( $want ) ? 'team-liana.jpg' : 'team-alina.jpg',
+			'role'  => __( 'Менеджер по туризму', 'zhiraf-ufa' ),
+		);
+	}
+
+	return $found;
+}
+
+/**
+ * Calm sea photo for the desktop lead shell.
+ *
+ * Drop a dedicated file at assets/images/lead-sunset-sea.jpg to replace the interim resort photo.
+ *
+ * @return array{file:string,url:string,width:int,height:int,is_placeholder:bool}
+ */
+function zhiraf_ufa_lead_atmosphere_image() {
+	$preferred = 'lead-sunset-sea.jpg';
+	$fallback  = 'resort-maldivy-atoll-2.jpg';
+	$file      = $preferred;
+	$placeholder = true;
+
+	if ( function_exists( 'zhiraf_ufa_theme_image_exists' ) && zhiraf_ufa_theme_image_exists( $preferred ) ) {
+		$placeholder = false;
+	} elseif ( function_exists( 'zhiraf_ufa_theme_image_exists' ) && zhiraf_ufa_theme_image_exists( $fallback ) ) {
+		$file = $fallback;
+	}
+
+	$img = function_exists( 'zhiraf_ufa_theme_image' )
+		? zhiraf_ufa_theme_image( $file, '' )
+		: array(
+			'url'    => '',
+			'width'  => 1600,
+			'height' => 900,
+		);
+
+	return array(
+		'file'           => $file,
+		'url'            => (string) ( $img['url'] ?? '' ),
+		'width'          => (int) ( $img['width'] ?? 1600 ),
+		'height'         => (int) ( $img['height'] ?? 900 ),
+		'is_placeholder' => $placeholder,
+	);
+}
+
+/**
  * Render consent fields (two unchecked checkboxes) + hidden honeypot.
  *
  * @param string $form_id Form id prefix.

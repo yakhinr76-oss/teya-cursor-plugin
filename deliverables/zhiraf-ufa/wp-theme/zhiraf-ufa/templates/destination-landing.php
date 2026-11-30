@@ -22,6 +22,7 @@ $use_curated_landing = function_exists( 'zhiraf_ufa_destination_uses_curated_lan
 $curated_has_catalog = $use_curated_landing
 	&& function_exists( 'zhiraf_ufa_curated_catalog_hotels' )
 	&& ! empty( zhiraf_ufa_curated_catalog_hotels( $dest_slug ) );
+$dest_reviews_shown  = false;
 $dest_faq_items      = function_exists( 'zhiraf_ufa_merge_faq_lists' )
 	? zhiraf_ufa_merge_faq_lists( ! empty( $dest['faq'] ) ? $dest['faq'] : array() )
 	: ( ! empty( $dest['faq'] ) ? $dest['faq'] : array() );
@@ -95,6 +96,20 @@ $dest_faq_items      = function_exists( 'zhiraf_ufa_merge_faq_lists' )
 						<a class="btn btn--outline btn--lg" href="#dest-price-tiers"><?php esc_html_e( 'Ценовые ориентиры', 'zhiraf-ufa' ); ?></a>
 					<?php endif; ?>
 				</div>
+				<p class="dest-landing-hero__trigger">
+					<?php
+					$hero_from = function_exists( 'zhiraf_ufa_destination_departure_genitive' )
+						? zhiraf_ufa_destination_departure_genitive( $dest )
+						: 'Уфы';
+					echo esc_html(
+						sprintf(
+							/* translators: %s: departure city in genitive, e.g. Уфы */
+							__( 'Вылеты из %s • Подберём 3 отеля под ваш бюджет за 15 минут', 'zhiraf-ufa' ),
+							$hero_from
+						)
+					);
+					?>
+				</p>
 				<?php if ( ! $use_curated_landing && ! empty( $dest['hero_cta_hint'] ) ) : ?>
 					<p class="dest-landing-hero__cta-hint"><?php echo esc_html( $dest['hero_cta_hint'] ); ?></p>
 				<?php endif; ?>
@@ -203,6 +218,14 @@ $dest_faq_items      = function_exists( 'zhiraf_ufa_merge_faq_lists' )
 				array( 'dest_slug' => $dest_slug )
 			);
 		}
+		get_template_part(
+			'template-parts/home/customer-reviews',
+			null,
+			array(
+				'context' => 'destination',
+			)
+		);
+		$dest_reviews_shown = true;
 		?>
 	<?php else : ?>
 	<?php
@@ -246,6 +269,18 @@ $dest_faq_items      = function_exists( 'zhiraf_ufa_merge_faq_lists' )
 	?>
 	<?php if ( $dest_show_prose_block && ! $seo_prose_after_faq ) : ?>
 		<?php get_template_part( 'template-parts/destination/destination-prose-stack', null, $dest_prose_args ); ?>
+	<?php endif; ?>
+
+	<?php if ( empty( $dest_reviews_shown ) ) : ?>
+		<?php
+		get_template_part(
+			'template-parts/home/customer-reviews',
+			null,
+			array(
+				'context' => 'destination',
+			)
+		);
+		?>
 	<?php endif; ?>
 
 	<?php if ( ! empty( $dest_faq_items ) ) : ?>
@@ -317,59 +352,19 @@ $dest_faq_items      = function_exists( 'zhiraf_ufa_merge_faq_lists' )
 			?>
 		<?php endif; ?>
 	<?php elseif ( ! $use_curated_landing ) : ?>
-	<section class="section dest-landing-cta" id="dest-lead">
-		<div class="container container--narrow dest-landing-cta__inner">
-			<h2><?php esc_html_e( 'Готовы обсудить поездку?', 'zhiraf-ufa' ); ?></h2>
-			<p>
-				<?php
-				$cta_lead = ! empty( $dest['cta_lead'] ) ? $dest['cta_lead'] : __( 'Оставьте контакты — перезвоним в рабочее время и предложим 2–4 варианта под ваш бюджет.', 'zhiraf-ufa' );
-				if ( strpos( $cta_lead, 'Быстрее ответить в WhatsApp' ) !== false ) {
-					$cta_lead = __( 'Нужен ответ прямо сейчас? Нажмите кнопку WhatsApp сразу под каталогом отелей выше.', 'zhiraf-ufa' );
-				}
-				echo esc_html( $cta_lead );
-				?>
-			</p>
-			<?php
-			$dest_name_cta = ! empty( $dest['name'] ) ? (string) $dest['name'] : $dest_slug;
-			$cta_message   = sprintf(
-				/* translators: %s: destination name */
-				__( 'Здравствуйте! Помогите выбрать отель по направлению «%s» — вылет из Уфы, даты и состав в сообщении.', 'zhiraf-ufa' ),
-				$dest_name_cta
-			);
-			?>
-			<div class="unified-lead-form-panel">
-				<?php
-				if ( function_exists( 'zhiraf_ufa_render_unified_lead_form' ) ) {
-					zhiraf_ufa_render_unified_lead_form(
-						array(
-							'form_context'        => 'dest-' . $dest_slug,
-							'consent_id'          => 'dest-lead-' . $dest_slug,
-							'messenger_variant'   => 'quiz',
-							'message'             => $cta_message,
-							'message_placeholder' => ! empty( $dest['cta_message_placeholder'] ) ? (string) $dest['cta_message_placeholder'] : __( 'Даты, состав, бюджет', 'zhiraf-ufa' ),
-							'tour'                => ! empty( $dest['quiz_prefill'] ) ? (string) $dest['quiz_prefill'] : '',
-							'destination'         => $dest_name_cta,
-							'destination_slug'    => $dest_slug,
-							'lead_tour_attr'      => true,
-							'express_pick'        => '',
-						)
-					);
-				}
-				?>
-			</div>
-			<p class="dest-landing-cta__alt">
-				<button type="button" class="btn btn--outline btn--sm" data-quiz-open data-quiz-prefill="<?php echo esc_attr( $dest['quiz_prefill'] ); ?>">
-					<?php esc_html_e( 'Или пройти квиз', 'zhiraf-ufa' ); ?></button>
-			</p>
-			<p class="dest-landing-cta__meta">
-				<a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php esc_html_e( 'На главную', 'zhiraf-ufa' ); ?></a>
-				·
-				<a href="<?php echo esc_url( home_url( '/kontakty/' ) ); ?>"><?php esc_html_e( 'Контакты', 'zhiraf-ufa' ); ?></a>
-				·
-				<a href="tel:+79018105018" data-track="phone"><?php esc_html_e( '+7 901 810-50-18', 'zhiraf-ufa' ); ?></a>
-			</p>
-		</div>
-	</section>
+		<?php
+		if ( ! empty( $dest['cta_lead'] ) && false !== strpos( (string) $dest['cta_lead'], 'Быстрее ответить в WhatsApp' ) ) {
+			$dest['cta_lead'] = __( 'Нужен ответ прямо сейчас? Нажмите кнопку WhatsApp сразу под каталогом отелей выше.', 'zhiraf-ufa' );
+		}
+		get_template_part(
+			'template-parts/destination/destination-curated-lead',
+			null,
+			array(
+				'dest'      => $dest,
+				'dest_slug' => $dest_slug,
+			)
+		);
+		?>
 	<?php endif; ?>
 </main>
 <?php

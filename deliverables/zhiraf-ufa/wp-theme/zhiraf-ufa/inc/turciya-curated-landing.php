@@ -114,7 +114,7 @@ function zhiraf_ufa_turciya_apply_bg_pricing( array $card ) {
 function zhiraf_ufa_curated_card_departure_city( array $hotel ) {
 	if ( ! empty( $hotel['tour_offer'] ) && is_array( $hotel['tour_offer'] ) ) {
 		$city = ! empty( $hotel['tour_offer']['departure_city'] ) ? trim( (string) $hotel['tour_offer']['departure_city'] ) : '';
-		if ( '' !== $city ) {
+		if ( '' !== $city && ! preg_match( '/^(null|0|undefined)$/i', $city ) ) {
 			return $city;
 		}
 	}
@@ -123,16 +123,79 @@ function zhiraf_ufa_curated_card_departure_city( array $hotel ) {
 }
 
 /**
- * Line above the price on curated hotel cards.
+ * City name in the «из …» form (Уфа → Уфы).
+ *
+ * @param string $city Nominative city or a phrase that already starts with «из».
+ * @return string
+ */
+function zhiraf_ufa_departure_city_genitive( $city ) {
+	$city = trim( (string) $city );
+	if ( preg_match( '/^из\s+(.+)$/ui', $city, $m ) ) {
+		return trim( (string) $m[1] );
+	}
+
+	$map = array(
+		'Уфа'              => 'Уфы',
+		'уфа'              => 'Уфы',
+		'Москва'           => 'Москвы',
+		'москва'           => 'Москвы',
+		'Казань'           => 'Казани',
+		'казань'           => 'Казани',
+		'Самара'           => 'Самары',
+		'самара'           => 'Самары',
+		'Екатеринбург'     => 'Екатеринбурга',
+		'екатеринбург'     => 'Екатеринбурга',
+		'Санкт-Петербург'  => 'Санкт-Петербурга',
+		'санкт-петербург'  => 'Санкт-Петербурга',
+		'Петербург'        => 'Петербурга',
+		'петербург'        => 'Петербурга',
+	);
+	if ( isset( $map[ $city ] ) ) {
+		return $map[ $city ];
+	}
+	if ( function_exists( 'mb_strtolower' ) ) {
+		$lower = mb_strtolower( $city, 'UTF-8' );
+		if ( isset( $map[ $lower ] ) ) {
+			return $map[ $lower ];
+		}
+	}
+
+	return '' !== $city ? $city : 'Уфы';
+}
+
+/**
+ * Genitive departure city for a destination landing row.
+ *
+ * @param array<string,mixed> $dest Landing data.
+ * @return string
+ */
+function zhiraf_ufa_destination_departure_genitive( $dest ) {
+	$raw = '';
+	if ( is_array( $dest ) && ! empty( $dest['departure'] ) ) {
+		$raw = (string) $dest['departure'];
+	}
+	if ( '' === trim( $raw ) ) {
+		$raw = 'Уфа';
+	}
+
+	return zhiraf_ufa_departure_city_genitive( $raw );
+}
+
+/**
+ * Line above the price on curated hotel cards. Empty unless the quote is live.
  *
  * @param array<string,mixed> $hotel Card row.
  * @return string
  */
 function zhiraf_ufa_curated_card_price_caption( array $hotel ) {
+	if ( 'live' !== zhiraf_ufa_curated_card_price_kind( $hotel ) ) {
+		return '';
+	}
+
 	return sprintf(
-		/* translators: %s: departure city, e.g. Уфа or Москва */
+		/* translators: %s: departure city in genitive, e.g. Уфы */
 		__( 'за двоих с перелётом из %s:', 'zhiraf-ufa' ),
-		zhiraf_ufa_curated_card_departure_city( $hotel )
+		zhiraf_ufa_departure_city_genitive( zhiraf_ufa_curated_card_departure_city( $hotel ) )
 	);
 }
 
@@ -166,6 +229,85 @@ function zhiraf_ufa_curated_card_has_live_price( array $hotel ) {
 }
 
 /**
+ * Price state for a curated card: live quote, editorial orientir, or on request.
+ *
+ * @param array<string,mixed> $hotel Card row.
+ * @return string live|orientir|request
+ */
+function zhiraf_ufa_curated_card_price_kind( array $hotel ) {
+	$amount = (int) ( $hotel['price_rub'] ?? 0 );
+	if ( $amount > 0 && zhiraf_ufa_curated_card_has_live_price( $hotel ) ) {
+		return 'live';
+	}
+	if ( $amount > 0 ) {
+		return 'orientir';
+	}
+
+	return 'request';
+}
+
+/**
+ * Drop supplier names, empty tokens and dangling separators from a price footnote.
+ *
+ * @param string $note Raw note.
+ * @return string
+ */
+function zhiraf_ufa_curated_card_clean_price_note( $note ) {
+	$note = trim( (string) $note );
+	if ( '' === $note ) {
+		return '';
+	}
+
+	$note = preg_replace( '/tourvisor/iu', '', $note );
+	$note = preg_replace( '/\b(null|undefined)\b/iu', '', (string) $note );
+	$note = preg_replace( '/\s*·\s*(·\s*)+/u', ' · ', (string) $note );
+	$note = preg_replace( '/(?:^|\s)·\s*$/u', '', (string) $note );
+	$note = preg_replace( '/^\s*·\s*/u', '', (string) $note );
+	$note = preg_replace( '/\s{2,}/u', ' ', (string) $note );
+	$note = trim( (string) $note, " \t\n\r\0\x0B·" );
+
+	if ( '' === $note || preg_match( '/^вылет\s*$/iu', $note ) ) {
+		return '';
+	}
+
+	return $note;
+}
+
+/**
+ * One human line under a live price: «Вылет 30 нояб. · 9 ночей».
+ *
+ * @param array<string,mixed> $hotel Card row.
+ * @return string
+ */
+function zhiraf_ufa_curated_card_live_price_note( array $hotel ) {
+	if ( 'live' !== zhiraf_ufa_curated_card_price_kind( $hotel ) || empty( $hotel['tour_offer'] ) || ! is_array( $hotel['tour_offer'] ) ) {
+		return '';
+	}
+
+	$tour       = $hotel['tour_offer'];
+	$date_label = function_exists( 'zhiraf_ufa_format_departure_date_short' )
+		? zhiraf_ufa_format_departure_date_short( (string) ( $tour['departure_date'] ?? '' ) )
+		: '';
+	$nights     = (int) ( $tour['nights'] ?? 0 );
+	$nights_text = ( $nights > 0 && $nights <= 60 && function_exists( 'zhiraf_ufa_plural_nights' ) )
+		? zhiraf_ufa_plural_nights( $nights )
+		: '';
+
+	if ( '' === $date_label || '' === $nights_text ) {
+		return '';
+	}
+
+	return zhiraf_ufa_curated_card_clean_price_note(
+		sprintf(
+			/* translators: 1: short departure date, 2: nights phrase */
+			__( 'Вылет %1$s · %2$s', 'zhiraf-ufa' ),
+			$date_label,
+			$nights_text
+		)
+	);
+}
+
+/**
  * Main price line on curated cards (live quote, editorial orientir, or on request).
  *
  * @param array<string,mixed> $hotel Card row.
@@ -173,16 +315,17 @@ function zhiraf_ufa_curated_card_has_live_price( array $hotel ) {
  */
 function zhiraf_ufa_curated_card_price_display( array $hotel ) {
 	$amount = (int) ( $hotel['price_rub'] ?? 0 );
+	$kind   = zhiraf_ufa_curated_card_price_kind( $hotel );
 
-	if ( zhiraf_ufa_curated_card_has_live_price( $hotel ) && $amount > 0 ) {
+	if ( 'live' === $kind ) {
 		return zhiraf_ufa_turciya_curated_format_price( $amount );
 	}
 
-	if ( $amount > 0 ) {
+	if ( 'orientir' === $kind ) {
 		return sprintf(
-			/* translators: %s: formatted price like «от 152 000 ₽» */
-			__( 'Ориентир %s', 'zhiraf-ufa' ),
-			zhiraf_ufa_turciya_curated_format_price( $amount )
+			/* translators: %s: amount with thin spaces, without the word «от» */
+			__( 'Ориентир от %s ₽', 'zhiraf-ufa' ),
+			number_format( $amount, 0, '.', ' ' )
 		);
 	}
 
@@ -190,36 +333,29 @@ function zhiraf_ufa_curated_card_price_display( array $hotel ) {
 }
 
 /**
- * Footnote under curated card price (API vs editorial fallback).
+ * Footnote under curated card price (live date, orientir, or on request).
  *
  * @param array<string,mixed> $hotel Card row.
  * @return string
  */
 function zhiraf_ufa_turciya_curated_price_note( array $hotel ) {
-	if ( zhiraf_ufa_curated_card_has_live_price( $hotel ) && ! empty( $hotel['tour_offer'] ) && is_array( $hotel['tour_offer'] ) ) {
-		$tour        = $hotel['tour_offer'];
-		$date_label  = function_exists( 'zhiraf_ufa_format_departure_date_short' )
-			? zhiraf_ufa_format_departure_date_short( (string) ( $tour['departure_date'] ?? '' ) )
-			: '';
-		$nights      = (int) ( $tour['nights'] ?? 0 );
-		$nights_text = $nights > 0 && function_exists( 'zhiraf_ufa_plural_nights' )
-			? zhiraf_ufa_plural_nights( $nights )
-			: '';
+	$kind = zhiraf_ufa_curated_card_price_kind( $hotel );
 
-		if ( '' !== $date_label && '' !== $nights_text ) {
-			return sprintf(
-				/* translators: 1: short departure date, 2: nights phrase */
-				__( 'Вылет %1$s · %2$s', 'zhiraf-ufa' ),
-				$date_label,
-				$nights_text
-			);
+	if ( 'live' === $kind ) {
+		$live = zhiraf_ufa_curated_card_live_price_note( $hotel );
+		if ( '' !== $live ) {
+			return $live;
 		}
 	}
 
+	if ( 'orientir' === $kind || ( 'live' === $kind && (int) ( $hotel['price_rub'] ?? 0 ) > 0 ) ) {
+		return __( 'Базовый расчёт — уточним актуальный тариф под даты', 'zhiraf-ufa' );
+	}
+
 	return sprintf(
-		/* translators: %s: departure city */
+		/* translators: %s: departure city in genitive */
 		__( 'Рассчитаем под ваши даты и вылет из %s', 'zhiraf-ufa' ),
-		zhiraf_ufa_curated_card_departure_city( $hotel )
+		zhiraf_ufa_departure_city_genitive( zhiraf_ufa_curated_card_departure_city( $hotel ) )
 	);
 }
 

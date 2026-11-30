@@ -58,9 +58,12 @@ if ( $price_amount <= 0 && $is_base_slot ) {
 	}
 }
 $hotel['price_rub'] = $price_amount;
+$price_kind = function_exists( 'zhiraf_ufa_curated_card_price_kind' )
+	? zhiraf_ufa_curated_card_price_kind( $hotel )
+	: ( $price_amount > 0 ? 'orientir' : 'request' );
 $price_caption = function_exists( 'zhiraf_ufa_curated_card_price_caption' )
 	? zhiraf_ufa_curated_card_price_caption( $hotel )
-	: __( 'за двоих с перелётом из Уфы:', 'zhiraf-ufa' );
+	: ( 'live' === $price_kind ? __( 'за двоих с перелётом из Уфы:', 'zhiraf-ufa' ) : '' );
 $price_label = function_exists( 'zhiraf_ufa_curated_card_price_display' )
 	? zhiraf_ufa_curated_card_price_display( $hotel )
 	: ( function_exists( 'zhiraf_ufa_turciya_curated_format_price' ) && $price_amount > 0
@@ -198,13 +201,15 @@ $honest_raw = trim( $honest_raw );
 		</div>
 	<?php endif; ?>
 	<div class="turciya-curated-card__footer">
-		<div class="turciya-curated-card__price">
-			<span class="turciya-curated-card__price-label"><?php echo esc_html( $price_caption ); ?></span>
-			<span class="turciya-curated-card__price-value<?php echo ! empty( $hotel['price_emphasis'] ) ? ' turciya-curated-card__price-value--accent' : ''; ?>">
+		<div class="turciya-curated-card__price" data-price-kind="<?php echo esc_attr( $price_kind ); ?>">
+			<?php if ( '' !== $price_caption ) : ?>
+				<span class="turciya-curated-card__price-label"><?php echo esc_html( $price_caption ); ?></span>
+			<?php endif; ?>
+			<span class="turciya-curated-card__price-value<?php echo ! empty( $hotel['price_emphasis'] ) ? ' turciya-curated-card__price-value--accent' : ''; ?><?php echo 'request' === $price_kind ? ' turciya-curated-card__price-value--request' : ''; ?>">
 				<?php echo esc_html( $price_label ); ?>
 			</span>
 			<?php if ( '' !== $price_note ) : ?>
-				<span class="turciya-curated-card__price-note">
+				<span class="turciya-curated-card__price-note<?php echo 'live' !== $price_kind ? ' turciya-curated-card__price-note--soft' : ''; ?>">
 					<?php echo esc_html( $price_note ); ?>
 				</span>
 			<?php endif; ?>

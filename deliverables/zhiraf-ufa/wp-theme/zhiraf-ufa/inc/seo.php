@@ -433,6 +433,10 @@ function zhiraf_ufa_json_ld() {
 		),
 	);
 
+	if ( function_exists( 'zhiraf_ufa_attach_reviews_schema' ) ) {
+		$data = zhiraf_ufa_attach_reviews_schema( $data );
+	}
+
 	if ( is_singular( 'post' ) ) {
 		$data['@graph'][] = array(
 			'@type'            => 'Article',

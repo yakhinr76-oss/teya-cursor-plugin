@@ -4586,25 +4586,30 @@ details[open] > .faq-home__question::after {
 
 .dest-landing-cta--banner .dest-landing-cta__photo,
 .dest-landing-cta--banner .dest-landing-cta__veil {
-  display: block;
+  display: none;
 }
 
-.dest-landing-cta--banner .dest-landing-cta__photo {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  z-index: 0;
+@media (min-width: 768px) {
+  .dest-landing-cta--banner .dest-landing-cta__photo,
+  .dest-landing-cta--banner .dest-landing-cta__veil {
+    display: block;
+  }
+  .dest-landing-cta--banner .dest-landing-cta__photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: var(--lead-banner-focal, center);
+    z-index: 0;
+  }
+  .dest-landing-cta--banner .dest-landing-cta__veil {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(165deg, rgba(48, 34, 28, 0.42) 0%, rgba(38, 26, 22, 0.52) 100%);
+  }
 }
-
-.dest-landing-cta--banner .dest-landing-cta__veil {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: linear-gradient(165deg, rgba(48, 34, 28, 0.48) 0%, rgba(38, 26, 22, 0.55) 100%);
-}
-
 .dest-landing-cta__content {
   position: relative;
   z-index: 2;
@@ -4624,12 +4629,34 @@ details[open] > .faq-home__question::after {
 
 .dest-landing-cta--banner .dest-landing-cta__title {
   margin: 0 0 clamp(1rem, 2.5vw, 1.35rem);
-  color: #fff;
+  color: var(--color-text);
   font-size: clamp(1.35rem, 2.8vw, 1.75rem);
   line-height: 1.25;
   font-weight: 800;
 }
 
+@media (min-width: 768px) {
+  .dest-landing-cta--banner .dest-landing-cta__title {
+    color: #fff;
+  }
+}
+@media (max-width: 767px) {
+  .dest-landing-cta--banner .dest-landing-cta__shell {
+    min-height: auto;
+    padding: 1.25rem 1rem 1.35rem;
+    background: #f5f0e8;
+  }
+  .dest-landing-cta--banner .unified-lead-form__banner-note,
+  .dest-landing-cta--banner .unified-lead-form__banner-note a {
+    color: var(--color-muted);
+  }
+  .dest-landing-cta--banner .unified-lead-form__banner-note a {
+    color: #c85a32;
+  }
+  .dest-landing-cta--banner .unified-lead-form--banner .unified-lead-form__status {
+    color: var(--color-text);
+  }
+}
 .dest-landing-cta__lead {
   margin: 0 auto 1rem;
   max-width: 36rem;

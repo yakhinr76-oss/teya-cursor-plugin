@@ -300,7 +300,7 @@ function zhiraf_ufa_form_respond( $res, $success ) {
  */
 function zhiraf_ufa_ajax_lead() {
 	zhiraf_ufa_form_guard( 'lead', 8 );
-	$phone_only = ! empty( $_POST['phone_only'] ) || ! empty( $_POST['contact_channel'] ); // phpcs:ignore WordPress.Security.NonceVerification
+	$phone_only = ! empty( $_POST['phone_only'] ); // phpcs:ignore WordPress.Security.NonceVerification
 	$contact    = zhiraf_ufa_validate_contact( ! $phone_only );
 	if ( is_wp_error( $contact ) ) {
 		wp_send_json_error( array( 'message' => $contact->get_error_message() ), 400 );
@@ -320,6 +320,7 @@ function zhiraf_ufa_ajax_lead() {
 			'hot_budget'       => 'Бюджет (горящие)',
 			'hot_dates'        => 'Даты вылета (горящие)',
 			'hub_dates_nights' => 'Даты и ночи',
+			'trip_travelers'   => 'Количество человек',
 			'hub_budget'       => 'Бюджет',
 			'ai_travelers'     => 'Состав (AI)',
 			'ai_month'         => 'Месяц (AI)',
@@ -340,13 +341,18 @@ function zhiraf_ufa_ajax_lead() {
 			$values['Сообщение'] = $extra;
 		}
 	}
-	if ( ! empty( $values['Даты и ночи'] ) || ! empty( $values['Бюджет'] ) ) {
+	if ( ! empty( $values['Даты и ночи'] ) || ! empty( $values['Бюджет'] ) || ! empty( $values['Количество человек'] ) ) {
 		$parts = array_filter(
 			array(
 				! empty( $values['Даты и ночи'] ) ? sprintf(
 					/* translators: %s: dates and nights */
 					__( 'Даты/ночи: %s', 'zhiraf-ufa' ),
 					$values['Даты и ночи']
+				) : '',
+				! empty( $values['Количество человек'] ) ? sprintf(
+					/* translators: %s: travelers count */
+					__( 'Состав: %s', 'zhiraf-ufa' ),
+					$values['Количество человек']
 				) : '',
 				! empty( $values['Бюджет'] ) ? sprintf(
 					/* translators: %s: budget */
@@ -529,25 +535,37 @@ function zhiraf_ufa_destination_lead_expert( $dest_slug ) {
  * Render consent fields (two unchecked checkboxes) + hidden honeypot.
  *
  * @param string $form_id Form id prefix.
+ * @param string $variant default|compact — короткие подписи для компактной заявки.
  */
-function zhiraf_ufa_consent_fields( $form_id = 'zhiraf' ) {
+function zhiraf_ufa_consent_fields( $form_id = 'zhiraf', $variant = 'default' ) {
 	$privacy = home_url( '/politika-konfidenczialnosti/' );
+	$compact = 'compact' === sanitize_key( (string) $variant );
 	?>
-	<div class="form-consents">
+	<div class="form-consents<?php echo $compact ? ' form-consents--compact' : ''; ?>">
 		<label class="form-check">
 			<input type="checkbox" name="consent_pd" value="1" required />
 			<span><?php
-			printf(
-				/* translators: %s: privacy policy URL */
-				wp_kses_post( __( 'Я даю согласие на обработку моих персональных данных в соответствии с <a href="%s" target="_blank" rel="noopener">Политикой конфиденциальности</a> (152-ФЗ)', 'zhiraf-ufa' ) ),
-				esc_url( $privacy )
-			);
+			if ( $compact ) {
+				printf(
+					/* translators: %s: privacy policy URL */
+					wp_kses_post( __( 'Согласен на <a href="%s" target="_blank" rel="noopener">обработку ПДн</a> (152-ФЗ)', 'zhiraf-ufa' ) ),
+					esc_url( $privacy )
+				);
+			} else {
+				printf(
+					/* translators: %s: privacy policy URL */
+					wp_kses_post( __( 'Я даю согласие на обработку моих персональных данных в соответствии с <a href="%s" target="_blank" rel="noopener">Политикой конфиденциальности</a> (152-ФЗ)', 'zhiraf-ufa' ) ),
+					esc_url( $privacy )
+				);
+			}
 			?></span>
 		</label>
+		<?php if ( ! $compact ) : ?>
 		<label class="form-check">
 			<input type="checkbox" name="consent_marketing" value="1" />
 			<span><?php esc_html_e( 'Согласен(на) на получение рекламно-информационных рассылок (38-ФЗ, необязательно)', 'zhiraf-ufa' ); ?></span>
 		</label>
+		<?php endif; ?>
 		<div class="zhiraf-hp" aria-hidden="true">
 			<label><?php esc_html_e( 'Не заполняйте', 'zhiraf-ufa' ); ?>
 			<input type="text" name="zhiraf_hp" value="" tabindex="-1" autocomplete="off" /></label>

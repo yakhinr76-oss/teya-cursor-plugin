@@ -21,6 +21,25 @@
   color: var(--color-muted);
   text-align: left;
 }
+
+.form-consents--compact {
+  margin: 0.35rem 0 0;
+  font-size: 0.6875rem;
+  line-height: 1.35;
+  color: #a8a29e;
+}
+
+.form-consents--compact .form-check {
+  gap: 0.4rem;
+  margin-bottom: 0;
+  align-items: center;
+}
+
+.form-consents--compact .form-check input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin-top: 0;
+}
 .form-check {
   display: flex;
   gap: 10px;

@@ -86,8 +86,8 @@ $consent_id   = $is_home_modal ? 'home-lead-modal' : 'dest-' . $dest_slug . '-co
 $modal_lead   = ! empty( $args['modal_lead'] )
 	? (string) $args['modal_lead']
 	: ( function_exists( 'zhiraf_ufa_excursion_landing_slugs' ) && in_array( $dest_slug, zhiraf_ufa_excursion_landing_slugs(), true )
-		? __( 'Укажите телефон и выберите MAX, WhatsApp или Telegram — пришлём PDF-программу с днями и ориентиром по цене.', 'zhiraf-ufa' )
-		: __( 'Укажите телефон и выберите мессенджер — пришлём даты и цену с вылетом из Уфы.', 'zhiraf-ufa' ) );
+		? __( 'Телефон и мессенджер — пришлём PDF-программу и цену.', 'zhiraf-ufa' )
+		: __( 'Телефон и мессенджер — пришлём расчёт с вылетом из Уфы.', 'zhiraf-ufa' ) );
 ?>
 <div
 	id="turciya-lead-modal"
@@ -106,7 +106,6 @@ $modal_lead   = ! empty( $args['modal_lead'] )
 	<div class="quiz-modal__panel turciya-lead-modal__panel">
 		<button type="button" class="quiz-modal__close" data-turciya-lead-close aria-label="<?php esc_attr_e( 'Закрыть', 'zhiraf-ufa' ); ?>">×</button>
 		<div class="quiz-modal__body">
-			<p class="home-quiz__eyebrow home-quiz__eyebrow--modal"><?php esc_html_e( 'Подбор за 15 минут', 'zhiraf-ufa' ); ?></p>
 			<h2 id="turciya-lead-modal-title" class="home-quiz__title home-quiz__title--modal">
 				<?php echo esc_html( $modal_title ); ?>
 			</h2>

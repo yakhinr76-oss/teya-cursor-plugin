@@ -31,6 +31,7 @@ $contact_placeholder = ! empty( $args['contact_placeholder'] )
 	data-form-context="<?php echo esc_attr( $form_context ); ?>"
 	data-messenger-variant="quiz"
 >
+	<input type="hidden" name="phone_only" value="1" />
 	<input type="hidden" name="contact_channel" value="WhatsApp" />
 	<input type="hidden" name="name" value="<?php echo esc_attr( __( 'Гость сайта', 'zhiraf-ufa' ) ); ?>" />
 	<input type="hidden" name="consent_pd" value="1" />

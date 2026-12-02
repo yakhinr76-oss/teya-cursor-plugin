@@ -15,7 +15,7 @@ $form_context        = ! empty( $args['form_context'] ) ? sanitize_key( (string)
 $extra_class         = ! empty( $args['form_class'] ) ? (string) $args['form_class'] : '';
 $consent_id          = ! empty( $args['consent_id'] ) ? sanitize_key( (string) $args['consent_id'] ) : $form_context;
 $messenger_variant   = ! empty( $args['messenger_variant'] ) ? sanitize_key( (string) $args['messenger_variant'] ) : 'quiz';
-$messenger_label     = ! empty( $args['messenger_label'] ) ? (string) $args['messenger_label'] : __( 'Куда отправить подборку:', 'zhiraf-ufa' );
+$messenger_label     = ! empty( $args['messenger_label'] ) ? (string) $args['messenger_label'] : __( 'Мессенджер:', 'zhiraf-ufa' );
 $message             = isset( $args['message'] ) ? (string) $args['message'] : '';
 $message_placeholder = ! empty( $args['message_placeholder'] ) ? (string) $args['message_placeholder'] : __( 'Даты, состав, бюджет', 'zhiraf-ufa' );
 $tour                = isset( $args['tour'] ) ? (string) $args['tour'] : '';
@@ -27,7 +27,8 @@ $lead_tour_attr      = ! empty( $args['lead_tour_attr'] );
 $tour_field_id       = ! empty( $args['tour_field_id'] ) ? (string) $args['tour_field_id'] : '';
 $uon_field_id        = ! empty( $args['uon_field_id'] ) ? (string) $args['uon_field_id'] : '';
 $submit_label        = ! empty( $args['submit_label'] ) ? (string) $args['submit_label'] : __( 'Получить расчёт туров в WhatsApp →', 'zhiraf-ufa' );
-$form_classes        = trim( 'zhiraf-form unified-lead-form dest-landing-lead-form ' . $extra_class );
+$compact             = ! isset( $args['compact'] ) || $args['compact'];
+$form_classes        = trim( 'zhiraf-form unified-lead-form dest-landing-lead-form ' . ( $compact ? 'unified-lead-form--compact ' : '' ) . $extra_class );
 $show_expert         = ! empty( $args['show_expert'] );
 $expert_from         = ! empty( $args['departure_from'] ) ? (string) $args['departure_from'] : 'Уфы';
 ?>
@@ -47,7 +48,7 @@ $expert_from         = ! empty( $args['departure_from'] ) ? (string) $args['depa
 			? zhiraf_ufa_team_member_portrait( $expert )
 			: '';
 		?>
-		<div class="lead-expert">
+		<div class="lead-expert lead-expert--compact">
 			<?php if ( '' !== $expert_photo && function_exists( 'zhiraf_ufa_img' ) ) : ?>
 				<?php
 				zhiraf_ufa_img(
@@ -77,9 +78,8 @@ $expert_from         = ! empty( $args['departure_from'] ) ? (string) $args['depa
 				echo esc_html(
 					sprintf(
 						/* translators: 1: expert first name, 2: departure city in genitive */
-						__( 'На связи %1$s, специалист по направлению. Подскажу нюансы по пляжам, отелям и вылетам из %2$s. Отвечаем в течение 15 минут в рабочее время', 'zhiraf-ufa' ),
-						$expert_name,
-						$expert_from
+						__( 'На связи %1$s — ответим в течение 15 минут.', 'zhiraf-ufa' ),
+						$expert_name
 					)
 				);
 				?>
@@ -98,30 +98,81 @@ $expert_from         = ! empty( $args['departure_from'] ) ? (string) $args['depa
 	}
 	?>
 	<input type="hidden" name="contact_channel" value="WhatsApp" />
-	<input type="hidden" name="name" value="<?php echo esc_attr( __( 'Гость сайта', 'zhiraf-ufa' ) ); ?>" />
 
-	<label class="form-label unified-lead-form__phone-field">
-		<span class="unified-lead-form__label"><?php esc_html_e( 'Телефон', 'zhiraf-ufa' ); ?></span>
-		<input
-			type="tel"
-			name="phone"
-			placeholder="<?php esc_attr_e( '+7 …', 'zhiraf-ufa' ); ?>"
-			required
-			class="form-input unified-lead-form__phone"
-			autocomplete="tel"
-			inputmode="tel"
-			data-phone-mask
-		/>
-	</label>
-
-	<div class="unified-lead-form__message-wrap">
-		<textarea
-			name="message"
-			class="form-input unified-lead-form__message"
-			rows="4"
-			placeholder="<?php echo esc_attr( $message_placeholder ); ?>"
-		><?php echo esc_textarea( $message ); ?></textarea>
-	</div>
+	<?php if ( $compact ) : ?>
+		<div class="unified-lead-form__grid">
+			<label class="form-label unified-lead-form__field">
+				<span class="unified-lead-form__label"><?php esc_html_e( 'Имя', 'zhiraf-ufa' ); ?></span>
+				<input
+					type="text"
+					name="name"
+					placeholder="<?php esc_attr_e( 'Как к вам обращаться', 'zhiraf-ufa' ); ?>"
+					required
+					class="form-input unified-lead-form__input"
+					autocomplete="name"
+				/>
+			</label>
+			<label class="form-label unified-lead-form__field">
+				<span class="unified-lead-form__label"><?php esc_html_e( 'Телефон / WhatsApp', 'zhiraf-ufa' ); ?></span>
+				<input
+					type="tel"
+					name="phone"
+					placeholder="<?php esc_attr_e( '+7 …', 'zhiraf-ufa' ); ?>"
+					required
+					class="form-input unified-lead-form__input unified-lead-form__phone"
+					autocomplete="tel"
+					inputmode="tel"
+					data-phone-mask
+				/>
+			</label>
+		</div>
+		<div class="unified-lead-form__grid">
+			<label class="form-label unified-lead-form__field">
+				<span class="unified-lead-form__label"><?php esc_html_e( 'Даты', 'zhiraf-ufa' ); ?></span>
+				<input
+					type="text"
+					name="hub_dates_nights"
+					placeholder="<?php esc_attr_e( 'Напр. 10–17 июня', 'zhiraf-ufa' ); ?>"
+					class="form-input unified-lead-form__input"
+					autocomplete="off"
+				/>
+			</label>
+			<label class="form-label unified-lead-form__field">
+				<span class="unified-lead-form__label"><?php esc_html_e( 'Количество человек', 'zhiraf-ufa' ); ?></span>
+				<input
+					type="text"
+					name="trip_travelers"
+					placeholder="<?php esc_attr_e( 'Напр. 2 взрослых', 'zhiraf-ufa' ); ?>"
+					class="form-input unified-lead-form__input"
+					autocomplete="off"
+				/>
+			</label>
+		</div>
+		<input type="hidden" name="message" value="<?php echo esc_attr( $message ); ?>" data-lead-message-base />
+	<?php else : ?>
+		<input type="hidden" name="name" value="<?php echo esc_attr( __( 'Гость сайта', 'zhiraf-ufa' ) ); ?>" />
+		<label class="form-label unified-lead-form__phone-field">
+			<span class="unified-lead-form__label"><?php esc_html_e( 'Телефон', 'zhiraf-ufa' ); ?></span>
+			<input
+				type="tel"
+				name="phone"
+				placeholder="<?php esc_attr_e( '+7 …', 'zhiraf-ufa' ); ?>"
+				required
+				class="form-input unified-lead-form__phone"
+				autocomplete="tel"
+				inputmode="tel"
+				data-phone-mask
+			/>
+		</label>
+		<div class="unified-lead-form__message-wrap">
+			<textarea
+				name="message"
+				class="form-input unified-lead-form__message"
+				rows="4"
+				placeholder="<?php echo esc_attr( $message_placeholder ); ?>"
+			><?php echo esc_textarea( $message ); ?></textarea>
+		</div>
+	<?php endif; ?>
 
 	<div class="zhiraf-hp" aria-hidden="true">
 		<input type="hidden" name="tour" value="<?php echo esc_attr( $tour ); ?>"<?php echo $lead_tour_attr ? ' data-lead-tour' : ''; ?><?php echo '' !== $tour_field_id ? ' id="' . esc_attr( $tour_field_id ) . '"' : ''; ?> />
@@ -135,9 +186,9 @@ $expert_from         = ! empty( $args['departure_from'] ) ? (string) $args['depa
 		<input type="hidden" name="express_pick" value="<?php echo esc_attr( $express_pick ); ?>" data-lead-express />
 	</div>
 
-	<?php zhiraf_ufa_consent_fields( $consent_id ); ?>
+	<?php zhiraf_ufa_consent_fields( $consent_id, $compact ? 'compact' : 'default' ); ?>
 
-	<button type="submit" class="btn btn--primary btn--lg btn--block rounded-xl unified-lead-form__submit" data-messenger-submit-label>
+	<button type="submit" class="btn btn--primary<?php echo $compact ? '' : ' btn--lg'; ?> btn--block rounded-xl unified-lead-form__submit" data-messenger-submit-label>
 		<?php echo esc_html( $submit_label ); ?>
 	</button>
 	<p class="form-status unified-lead-form__status" role="status" aria-live="polite"></p>

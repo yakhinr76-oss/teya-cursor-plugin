@@ -30,22 +30,8 @@ if ( ! empty( $args['modal_message'] ) ) {
 	$wa_text = (string) $args['modal_message'];
 } elseif ( $is_home_modal ) {
 	$wa_text = __( 'Здравствуйте! Хочу подобрать тур из Уфы: направление, даты, состав и ориентир по бюджету.', 'zhiraf-ufa' );
-} elseif ( 'uzbekistan' === $dest_slug ) {
-	$wa_text = __( 'Здравствуйте! Нужна программа экскурсионного тура в Узбекистан из Уфы — укажу даты, города и состав в переписке.', 'zhiraf-ufa' );
-} elseif ( 'gruziya' === $dest_slug ) {
-	$wa_text = __( 'Здравствуйте! Нужна программа экскурсионного тура в Грузию из Уфы — укажу даты, города и состав в переписке.', 'zhiraf-ufa' );
-} elseif ( 'armeniya' === $dest_slug ) {
-	$wa_text = __( 'Здравствуйте! Нужна программа экскурсионного тура в Армению из Уфы — укажу даты, маршрут и состав в переписке.', 'zhiraf-ufa' );
-} elseif ( 'moskva' === $dest_slug ) {
-	$wa_text = __( 'Здравствуйте! Нужна программа экскурсионного тура в Москву из Уфы — укажу даты, маршрут и состав в переписке.', 'zhiraf-ufa' );
-} elseif ( 'sankt-peterburg' === $dest_slug ) {
-	$wa_text = __( 'Здравствуйте! Нужна программа экскурсионного тура в Санкт-Петербург из Уфы — укажу даты, маршрут и состав в переписке.', 'zhiraf-ufa' );
-} elseif ( 'kaliningrad' === $dest_slug ) {
-	$wa_text = __( 'Здравствуйте! Нужна программа экскурсионного тура в Калининград из Уфы — укажу даты, маршрут и состав в переписке.', 'zhiraf-ufa' );
-} elseif ( 'oae' === $dest_slug && function_exists( 'zhiraf_ufa_oae_resort_compare_wa_text' ) ) {
-	$wa_text = zhiraf_ufa_oae_resort_compare_wa_text();
-} elseif ( 'turciya' === $dest_slug && function_exists( 'zhiraf_ufa_turciya_resort_compare_wa_text' ) ) {
-	$wa_text = zhiraf_ufa_turciya_resort_compare_wa_text();
+} elseif ( function_exists( 'zhiraf_ufa_destination_messenger_request_text' ) ) {
+	$wa_text = zhiraf_ufa_destination_messenger_request_text( $dest_slug, $dest );
 } else {
 	$dest_name = ! empty( $dest['name'] ) ? (string) $dest['name'] : $dest_slug;
 	/* translators: %s: destination name */
@@ -81,13 +67,9 @@ $default_tour = ! empty( $dest['quiz_prefill'] )
 			__( '%s, подбор отеля', 'zhiraf-ufa' ),
 			$dest_name
 		) );
-$form_context = $is_home_modal ? 'home-lead-modal' : 'dest-' . $dest_slug . '-compare';
-$consent_id   = $is_home_modal ? 'home-lead-modal' : 'dest-' . $dest_slug . '-compare-modal';
-$modal_lead   = ! empty( $args['modal_lead'] )
+$modal_lead = ! empty( $args['modal_lead'] )
 	? (string) $args['modal_lead']
-	: ( function_exists( 'zhiraf_ufa_excursion_landing_slugs' ) && in_array( $dest_slug, zhiraf_ufa_excursion_landing_slugs(), true )
-		? __( 'Телефон и мессенджер — пришлём PDF-программу и цену.', 'zhiraf-ufa' )
-		: __( 'Телефон и мессенджер — пришлём расчёт с вылетом из Уфы.', 'zhiraf-ufa' ) );
+	: __( 'Выберите мессенджер — откроется чат с готовым текстом запроса.', 'zhiraf-ufa' );
 ?>
 <div
 	id="turciya-lead-modal"
@@ -113,22 +95,13 @@ $modal_lead   = ! empty( $args['modal_lead'] )
 				<?php echo esc_html( $modal_lead ); ?>
 			</p>
 			<?php
-			if ( function_exists( 'zhiraf_ufa_render_unified_lead_form' ) ) {
-				zhiraf_ufa_render_unified_lead_form(
+			if ( function_exists( 'zhiraf_ufa_render_instant_messenger_cta' ) ) {
+				zhiraf_ufa_render_instant_messenger_cta(
 					array(
-						'form_id'              => 'turciya-lead-modal-form',
-						'form_class'           => 'turciya-lead-modal__form',
-						'form_context'         => $form_context,
-						'consent_id'           => $consent_id,
-						'messenger_variant'    => 'quiz',
-						'message'              => $wa_text,
-						'message_placeholder'  => __( 'Даты, состав, бюджет', 'zhiraf-ufa' ),
-						'tour'                 => $default_tour,
-						'destination'          => $dest_name,
-						'destination_slug'     => $dest_slug,
-						'lead_tour_attr'       => true,
-						'tour_field_id'        => 'turciya-lead-modal-tour',
-						'uon_field_id'         => 'turciya-lead-modal-uon',
+						'prefill'         => $wa_text,
+						'messenger_label' => __( 'Мессенджер:', 'zhiraf-ufa' ),
+						'compact'         => true,
+						'extra_class'     => 'turciya-lead-modal__instant hub-offer-messenger-cta--modal',
 					)
 				);
 			}

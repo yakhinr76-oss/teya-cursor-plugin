@@ -4646,15 +4646,24 @@ details[open] > .faq-home__question::after {
     padding: 1.25rem 1rem 1.35rem;
     background: #f5f0e8;
   }
-  .dest-landing-cta--banner .unified-lead-form__banner-note,
-  .dest-landing-cta--banner .unified-lead-form__banner-note a {
+  .dest-landing-cta--banner .hub-offer-messenger-cta__lead,
+  .dest-landing-cta--banner .hub-offer-messenger-cta__toast {
     color: var(--color-muted);
   }
-  .dest-landing-cta--banner .unified-lead-form__banner-note a {
-    color: #c85a32;
-  }
-  .dest-landing-cta--banner .unified-lead-form--banner .unified-lead-form__status {
-    color: var(--color-text);
+}
+.dest-landing-cta--banner .dest-landing-instant-messenger .hub-offer-messenger-cta__lead {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.dest-landing-cta--banner .dest-landing-instant-messenger .hub-offer-messenger-cta__toast {
+  color: rgba(255, 255, 255, 0.82);
+  text-align: center;
+}
+
+@media (max-width: 767px) {
+  .dest-landing-cta--banner .dest-landing-instant-messenger .hub-offer-messenger-cta__lead,
+  .dest-landing-cta--banner .dest-landing-instant-messenger .hub-offer-messenger-cta__toast {
+    color: var(--color-muted);
   }
 }
 .dest-landing-cta__lead {
@@ -11788,6 +11797,46 @@ a.contacts-card__value:hover {
 
 .hub-offer-messenger-cta__go {
   margin-top: 0.15rem;
+}
+
+.hub-offer-messenger-cta__toast {
+  margin: 0.35rem 0 0;
+  min-height: 1.2em;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--color-muted);
+  text-align: left;
+}
+
+.hub-offer-messenger-cta--compact .messenger-picker {
+  margin-bottom: 0.65rem;
+}
+
+.hub-offer-messenger-cta--compact .messenger-picker__inner {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.75rem;
+}
+
+.hub-offer-messenger-cta--compact .messenger-picker__label {
+  margin-bottom: 0.35rem;
+  font-size: 0.8125rem;
+}
+
+.hub-offer-messenger-cta--compact .hub-offer-messenger-cta__lead {
+  margin-bottom: 0.65rem;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.hub-offer-messenger-cta--compact .hub-offer-messenger-cta__go {
+  min-height: 2.75rem;
+  padding-block: 0.65rem;
+  font-size: 0.9375rem;
+}
+
+.hub-offer-messenger-cta--modal .hub-offer-messenger-cta__toast {
+  text-align: center;
 }
 
 .hub-offer-messenger-cta .messenger-picker__option--tg:has(input:checked) .messenger-picker__inner {

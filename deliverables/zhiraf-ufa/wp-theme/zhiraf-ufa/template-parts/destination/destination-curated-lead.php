@@ -33,12 +33,9 @@ $heading   = ! empty( $dest['cta_banner_title'] )
 		$dest_name,
 		$from_city
 	);
-$cta_message = sprintf(
-	/* translators: 1: destination name, 2: departure city in genitive */
-	__( 'Заявка с посадочной: направление «%1$s», вылет из %2$s. Связаться по указанному контакту.', 'zhiraf-ufa' ),
-	$dest_name,
-	$from_city
-);
+$instant_prefill = function_exists( 'zhiraf_ufa_destination_messenger_request_text' )
+	? zhiraf_ufa_destination_messenger_request_text( $dest_slug, $dest )
+	: '';
 ?>
 <section class="section dest-landing-cta dest-landing-cta--personal dest-landing-cta--banner" id="dest-lead">
 	<div class="container">
@@ -58,19 +55,14 @@ $cta_message = sprintf(
 			<div class="dest-landing-cta__content dest-landing-cta__content--banner">
 				<h2 class="dest-landing-cta__title"><?php echo esc_html( $heading ); ?></h2>
 				<?php
-				if ( function_exists( 'zhiraf_ufa_render_unified_lead_form' ) ) {
-					zhiraf_ufa_render_unified_lead_form(
+				if ( function_exists( 'zhiraf_ufa_render_instant_messenger_cta' ) ) {
+					zhiraf_ufa_render_instant_messenger_cta(
 						array(
-							'layout'            => 'banner',
-							'form_context'      => 'dest-' . $dest_slug,
-							'consent_id'        => 'dest-lead-' . $dest_slug,
-							'message'           => $cta_message,
-							'tour'              => ! empty( $dest['quiz_prefill'] ) ? (string) $dest['quiz_prefill'] : '',
-							'destination'       => $dest_name,
-							'destination_slug'  => $dest_slug,
-							'lead_tour_attr'    => true,
-							'express_pick'      => '',
-							'submit_label'      => __( 'Подобрать тур', 'zhiraf-ufa' ),
+							'lead'            => __( 'Готовый текст — останется только отправить.', 'zhiraf-ufa' ),
+							'prefill'         => $instant_prefill,
+							'messenger_label' => __( 'Мессенджер:', 'zhiraf-ufa' ),
+							'compact'         => true,
+							'extra_class'     => 'dest-landing-instant-messenger',
 						)
 					);
 				}

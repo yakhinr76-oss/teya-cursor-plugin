@@ -632,6 +632,85 @@
     return 'Написать в WhatsApp →';
   }
 
+  function whatsappUrlWithText(base, text) {
+    base = (base || '').trim();
+    text = (text || '').trim();
+    if (!base) {
+      return '';
+    }
+    if (!text) {
+      return base;
+    }
+    var sep = base.indexOf('?') !== -1 ? '&' : '?';
+    return base + sep + 'text=' + encodeURIComponent(text);
+  }
+
+  function buildMessengerChannelUrls(text) {
+    var cfg = window.zhirafUfa || {};
+    var waBase = cfg.waBase || 'https://wa.me/79018105018';
+    var page = window.location.href.split('#')[0];
+    return {
+      whatsapp: whatsappUrlWithText(waBase, text),
+      telegram: 'https://t.me/share/url?url=' + encodeURIComponent(page) + '&text=' + encodeURIComponent(text),
+      max: 'https://max.ru/:share?text=' + encodeURIComponent(text),
+    };
+  }
+
+  function copyMessengerPrefill(text) {
+    text = (text || '').trim();
+    if (!text) {
+      return Promise.resolve(false);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(function () {
+        return true;
+      }).catch(function () {
+        return copyMessengerPrefillFallback(text);
+      });
+    }
+    return Promise.resolve(copyMessengerPrefillFallback(text));
+  }
+
+  function copyMessengerPrefillFallback(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'absolute';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function showHubMessengerToast(wrap, message) {
+    if (!wrap) return;
+    var toast = qs('[data-hub-messenger-toast]', wrap);
+    if (!toast) return;
+    toast.textContent = message;
+    clearTimeout(wrap._hubMessengerToastTimer);
+    wrap._hubMessengerToastTimer = window.setTimeout(function () {
+      toast.textContent = '';
+    }, 4200);
+  }
+
+  function refreshHubMessengerCta(wrap, text) {
+    if (!wrap) {
+      return;
+    }
+    wrap.setAttribute('data-messenger-prefill', text || '');
+    var urls = buildMessengerChannelUrls(text || '');
+    wrap.setAttribute('data-messenger-urls', JSON.stringify(urls));
+    if (wrap.dataset.hubMessengerCtaInit === '1' && typeof wrap._hubMessengerSync === 'function') {
+      wrap._hubMessengerSync();
+    }
+  }
+
   function initHubMessengerCta(root) {
     var scope = root || document;
     qsa('[data-hub-messenger-cta]', scope).forEach(function (wrap) {
@@ -639,37 +718,65 @@
         return;
       }
       wrap.dataset.hubMessengerCtaInit = '1';
-      var urlMap = {};
-      try {
-        urlMap = JSON.parse(wrap.getAttribute('data-messenger-urls') || '{}');
-      } catch (err) {
-        urlMap = {};
-      }
-      var channelUrls = {
-        WhatsApp: urlMap.whatsapp || urlMap.WhatsApp || '',
-        Telegram: urlMap.telegram || urlMap.Telegram || '',
-        MAX: urlMap.max || urlMap.MAX || '',
-      };
       var go = qs('[data-hub-messenger-go]', wrap);
       var picker = qs('[data-messenger-picker]', wrap);
       if (!go || !picker) {
         return;
       }
       var radios = qsa('input[type="radio"]', picker);
-      function sync() {
+      function readUrlMap() {
+        var urlMap = {};
+        try {
+          urlMap = JSON.parse(wrap.getAttribute('data-messenger-urls') || '{}');
+        } catch (err) {
+          urlMap = {};
+        }
+        return {
+          WhatsApp: urlMap.whatsapp || urlMap.WhatsApp || '',
+          Telegram: urlMap.telegram || urlMap.Telegram || '',
+          MAX: urlMap.max || urlMap.MAX || '',
+        };
+      }
+      function activeChannel() {
         var channel = 'WhatsApp';
         radios.forEach(function (radio) {
           if (radio.checked) {
             channel = radio.value;
           }
         });
+        return channel;
+      }
+      function sync() {
+        var channelUrls = readUrlMap();
+        var channel = activeChannel();
         go.href = channelUrls[channel] || channelUrls.WhatsApp || '#';
         go.textContent = hubMessengerGoLabel(channel);
       }
+      wrap._hubMessengerSync = sync;
       radios.forEach(function (radio) {
         radio.addEventListener('change', sync);
       });
       sync();
+      go.addEventListener('click', function (e) {
+        var channel = activeChannel();
+        var prefill = wrap.getAttribute('data-messenger-prefill') || '';
+        if (channel === 'Telegram') {
+          copyMessengerPrefill(prefill).then(function () {
+            showHubMessengerToast(wrap, 'Текст запроса скопирован');
+          });
+          return;
+        }
+        if (channel === 'MAX') {
+          e.preventDefault();
+          copyMessengerPrefill(prefill).then(function () {
+            showHubMessengerToast(wrap, 'Текст запроса скопирован — вставьте в чат');
+            var href = go.getAttribute('href');
+            if (href && href !== '#') {
+              window.open(href, '_blank', 'noopener,noreferrer');
+            }
+          });
+        }
+      });
     });
   }
 
@@ -908,52 +1015,35 @@
   });
 
   var turciyaLeadModal = qs('#turciya-lead-modal');
-  var turciyaLeadForm = qs('#turciya-lead-modal-form');
 
   function openTurciyaLeadModal(trigger) {
     if (!turciyaLeadModal) return;
     var titleEl = qs('#turciya-lead-modal-title');
     var leadEl = qs('#turciya-lead-modal-lead');
-    var msgEl = turciyaLeadForm ? qs('[name="message"]', turciyaLeadForm) : null;
-    var tourEl = qs('#turciya-lead-modal-tour');
-    var uonEl = qs('#turciya-lead-modal-uon');
+    var instantWrap = qs('[data-hub-messenger-cta]', turciyaLeadModal);
     var defTitle = turciyaLeadModal.getAttribute('data-default-title') || '';
     var defLead = turciyaLeadModal.getAttribute('data-default-lead') || '';
-    var defTour = turciyaLeadModal.getAttribute('data-default-tour') || '';
     var defMsg = turciyaLeadModal.getAttribute('data-default-message') || '';
+    var msgText = defMsg;
     if (titleEl) titleEl.textContent = defTitle;
     if (leadEl) leadEl.textContent = defLead;
-    if (tourEl) tourEl.value = defTour;
-    if (uonEl) uonEl.value = '';
-    if (msgEl) msgEl.value = defMsg;
     if (trigger) {
       var hotelTitle = trigger.getAttribute('data-lead-title') || trigger.getAttribute('data-hotel-name') || '';
       var hotelLead = trigger.getAttribute('data-lead-subtitle') || '';
       var hotelMsg = trigger.getAttribute('data-lead-message') || '';
-      var hotelTour = trigger.getAttribute('data-lead-tour') || hotelTitle;
-      var hotelUon = trigger.getAttribute('data-uon-hotel-id')
-        || trigger.getAttribute('data-uon-program-id')
-        || trigger.getAttribute('data-excursion-program-id')
-        || '';
       if (hotelTitle && titleEl) titleEl.textContent = hotelTitle;
       if (hotelLead && leadEl) leadEl.textContent = hotelLead;
-      if (hotelMsg && msgEl) msgEl.value = hotelMsg;
-      if (hotelTour && tourEl) tourEl.value = hotelTour;
-      if (uonEl) uonEl.value = hotelUon;
+      if (hotelMsg) msgText = hotelMsg;
+    }
+    refreshHubMessengerCta(instantWrap, msgText);
+    if (instantWrap && instantWrap.dataset.hubMessengerCtaInit !== '1') {
+      initHubMessengerCta(turciyaLeadModal);
     }
     turciyaLeadModal.classList.remove('quiz-modal--closing');
     turciyaLeadModal.removeAttribute('hidden');
     turciyaLeadModal.removeAttribute('inert');
     document.body.style.overflow = 'hidden';
     document.body.classList.add('quiz-open');
-    if (turciyaLeadForm) {
-      var phone = qs('[name="phone"]', turciyaLeadForm);
-      if (phone) {
-        setTimeout(function () {
-          phone.focus();
-        }, 120);
-      }
-    }
   }
 
   function closeTurciyaLeadModal() {

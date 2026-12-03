@@ -70,6 +70,57 @@ function zhiraf_ufa_hotel_meta_keys() {
  * @param int $post_id Post ID.
  * @return array<string,mixed>
  */
+/**
+ * Human location phrase for alt text (resort/city/emirate/region…).
+ *
+ * @param array<string,mixed> $meta From zhiraf_ufa_hotel_get_meta().
+ * @return string
+ */
+function zhiraf_ufa_hotel_location_phrase( array $meta ) {
+	$keys = array( 'hotel_resort', 'hotel_city', 'hotel_emirate', 'hotel_region', 'hotel_island', 'hotel_atoll' );
+	foreach ( $keys as $key ) {
+		$val = trim( (string) ( $meta[ $key ] ?? '' ) );
+		if ( '' !== $val ) {
+			return $val;
+		}
+	}
+	return '';
+}
+
+/**
+ * Alt for a hotel attachment: stored meta, else hotel title (+ location, gallery index).
+ *
+ * @param int            $attachment_id Attachment ID.
+ * @param WP_Post        $hotel_post    hotels CPT.
+ * @param int            $photo_index   1-based index in gallery.
+ * @param int            $photo_total   Total photos in gallery.
+ * @return string
+ */
+function zhiraf_ufa_hotel_attachment_alt( $attachment_id, WP_Post $hotel_post, $photo_index = 1, $photo_total = 1 ) {
+	$stored = trim( (string) get_post_meta( (int) $attachment_id, '_wp_attachment_image_alt', true ) );
+	if ( '' !== $stored ) {
+		return $stored;
+	}
+	$name = trim( (string) $hotel_post->post_title );
+	$meta = zhiraf_ufa_hotel_get_meta( $hotel_post->ID );
+	$loc  = zhiraf_ufa_hotel_location_phrase( $meta );
+	$idx  = max( 1, (int) $photo_index );
+	$tot  = max( 1, (int) $photo_total );
+
+	if ( $tot > 1 ) {
+		/* translators: %d: photo number in hotel gallery */
+		$suffix = sprintf( __( 'фото %d', 'zhiraf-ufa' ), $idx );
+		if ( '' !== $loc ) {
+			return $name . ', ' . $loc . ' — ' . $suffix;
+		}
+		return $name . ' — ' . $suffix;
+	}
+	if ( '' !== $loc ) {
+		return $name . ', ' . $loc;
+	}
+	return $name;
+}
+
 function zhiraf_ufa_hotel_get_meta( $post_id ) {
 	$out = array();
 	foreach ( zhiraf_ufa_hotel_meta_keys() as $key => $type ) {
@@ -100,22 +151,26 @@ function zhiraf_ufa_hotel_to_public_row( $post ) {
 	$gallery_ids = ! empty( $meta['hotel_gallery_ids'] ) && is_array( $meta['hotel_gallery_ids'] )
 		? array_map( 'intval', $meta['hotel_gallery_ids'] )
 		: array();
-	$photos = array();
+	$photos      = array();
+	$gallery_cnt = count( $gallery_ids );
+	$gidx        = 0;
 	foreach ( $gallery_ids as $aid ) {
+		++$gidx;
 		$src = wp_get_attachment_image_url( $aid, 'large' );
 		if ( $src ) {
 			$photos[] = array(
 				'id'  => $aid,
 				'url' => $src,
-				'alt' => (string) get_post_meta( $aid, '_wp_attachment_image_alt', true ),
+				'alt' => zhiraf_ufa_hotel_attachment_alt( $aid, $post, $gidx, $gallery_cnt ),
 			);
 		}
 	}
 	if ( empty( $photos ) && has_post_thumbnail( $post->ID ) ) {
+		$thumb_id = (int) get_post_thumbnail_id( $post->ID );
 		$photos[] = array(
-			'id'  => (int) get_post_thumbnail_id( $post->ID ),
+			'id'  => $thumb_id,
 			'url' => (string) get_the_post_thumbnail_url( $post->ID, 'large' ),
-			'alt' => $post->post_title,
+			'alt' => zhiraf_ufa_hotel_attachment_alt( $thumb_id, $post, 1, 1 ),
 		);
 	}
 	$row = array(

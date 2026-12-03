@@ -32,7 +32,7 @@ $dest_slug = ! empty( $args['dest_slug'] ) ? sanitize_key( (string) $args['dest_
 		</h2>
 		<p class="turciya-compare-lead__text">
 			<?php
-			$compare_text = __( 'Подберём 2–3 отеля с актуальными ценами на рейс из Уфы. В попапе выберете MAX, WhatsApp или Telegram — туда уйдёт расчёт.', 'zhiraf-ufa' );
+			$compare_text = __( 'Выберите мессенджер — откроется чат с готовым текстом по направлению.', 'zhiraf-ufa' );
 			if ( strpos( $compare_text, 'Быстрее ответить в WhatsApp' ) !== false ) {
 				$compare_text = __( 'Нужен ответ прямо сейчас? Нажмите кнопку WhatsApp сразу под каталогом отелей выше.', 'zhiraf-ufa' );
 			}
@@ -40,7 +40,7 @@ $dest_slug = ! empty( $args['dest_slug'] ) ? sanitize_key( (string) $args['dest_
 			?>
 		</p>
 		<button type="button" class="btn btn--primary btn--lg" data-turciya-lead-open>
-			<?php esc_html_e( 'Оставить заявку и выбрать мессенджер', 'zhiraf-ufa' ); ?>
+			<?php esc_html_e( 'Написать в мессенджер', 'zhiraf-ufa' ); ?>
 		</button>
 	</div>
 </section>

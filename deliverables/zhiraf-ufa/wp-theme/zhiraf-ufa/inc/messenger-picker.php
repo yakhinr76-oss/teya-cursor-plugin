@@ -106,6 +106,45 @@ function zhiraf_ufa_hub_messenger_prefill_text( $hub = 'hot' ) {
  *   @type string $messenger_label  Legend picker.
  * }
  */
+/**
+ * Instant messenger CTA: picker + deep link, без полей формы.
+ *
+ * @param array<string,mixed> $args {
+ *   @type string $lead
+ *   @type string $prefill           Message body for URLs / clipboard.
+ *   @type string $messenger_label
+ *   @type bool   $compact           Tighter layout for modal / small screens.
+ *   @type string $extra_class
+ * }
+ */
+function zhiraf_ufa_render_instant_messenger_cta( $args = array() ) {
+	$args = wp_parse_args(
+		is_array( $args ) ? $args : array(),
+		array(
+			'lead'             => '',
+			'prefill'          => '',
+			'messenger_label'  => __( 'Куда написать:', 'zhiraf-ufa' ),
+			'compact'          => false,
+			'extra_class'      => '',
+		)
+	);
+	$prefill = trim( (string) $args['prefill'] );
+	$urls    = zhiraf_ufa_messenger_channel_urls( $prefill );
+
+	get_template_part(
+		'template-parts/hub/hub-offer-messenger-cta',
+		null,
+		array(
+			'lead'             => (string) $args['lead'],
+			'messenger_label'  => (string) $args['messenger_label'],
+			'messenger_urls'   => $urls,
+			'messenger_prefill' => $prefill,
+			'compact'          => ! empty( $args['compact'] ),
+			'extra_class'      => (string) $args['extra_class'],
+		)
+	);
+}
+
 function zhiraf_ufa_render_hub_messenger_cta( $args = array() ) {
 	$args = wp_parse_args(
 		is_array( $args ) ? $args : array(),

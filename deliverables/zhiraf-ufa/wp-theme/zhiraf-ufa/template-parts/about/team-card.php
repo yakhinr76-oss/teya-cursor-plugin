@@ -23,7 +23,9 @@ $name     = ! empty( $member['name'] ) ? (string) $member['name'] : '';
 $role     = ! empty( $member['role'] ) ? (string) $member['role'] : '';
 $special  = ! empty( $member['specialty'] ) ? (string) $member['specialty'] : '';
 $desc     = ! empty( $member['desc'] ) ? (string) $member['desc'] : '';
-$wa_url   = zhiraf_ufa_team_member_whatsapp_url( $member );
+$quote    = ! empty( $member['desc_is_quote'] );
+$hide_msg = ! empty( $member['hide_messengers'] );
+$wa_url   = $hide_msg ? '' : zhiraf_ufa_team_member_whatsapp_url( $member );
 $wa_label = ! empty( $member['messenger_label'] ) ? (string) $member['messenger_label'] : __( 'WhatsApp', 'zhiraf-ufa' );
 $tg_url   = ! empty( $member['telegram_url'] ) ? (string) $member['telegram_url'] : trim( (string) get_theme_mod( 'zhiraf_telegram_url', '' ) );
 ?>
@@ -48,9 +50,9 @@ $tg_url   = ! empty( $member['telegram_url'] ) ? (string) $member['telegram_url'
 			<p class="about-team-card__specialty"><?php echo esc_html( $special ); ?></p>
 		<?php endif; ?>
 		<?php if ( '' !== $desc ) : ?>
-			<p class="about-team-card__desc"><?php echo esc_html( $desc ); ?></p>
+			<p class="about-team-card__desc<?php echo $quote ? ' about-team-card__desc--quote' : ''; ?>"><?php echo esc_html( $desc ); ?></p>
 		<?php endif; ?>
-		<?php if ( '' !== $wa_url || '' !== $tg_url ) : ?>
+		<?php if ( ! $hide_msg && ( '' !== $wa_url || '' !== $tg_url ) ) : ?>
 			<div class="about-team-card__actions">
 				<?php
 				$allowed_svg = array(

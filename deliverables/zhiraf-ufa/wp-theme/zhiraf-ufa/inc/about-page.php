@@ -88,33 +88,133 @@ function zhiraf_ufa_team_member_initials( $name ) {
 }
 
 /**
- * Trust metrics for the about page hero strip.
+ * Full years since foundation (April 2011) in site timezone.
+ */
+function zhiraf_ufa_years_since_april_2011() {
+	$tz    = wp_timezone();
+	$start = new DateTimeImmutable( '2011-04-01', $tz );
+	$now   = new DateTimeImmutable( 'now', $tz );
+
+	return max( 0, (int) $start->diff( $now )->y );
+}
+
+/**
+ * Russian plural form for «год / года / лет».
+ *
+ * @param int $n Year count.
+ */
+function zhiraf_ufa_ru_years_word( $n ) {
+	$n       = abs( (int) $n );
+	$mod10   = $n % 10;
+	$mod100  = $n % 100;
+	if ( $mod100 >= 11 && $mod100 <= 14 ) {
+		return __( 'лет', 'zhiraf-ufa' );
+	}
+	if ( 1 === $mod10 ) {
+		return __( 'год', 'zhiraf-ufa' );
+	}
+	if ( $mod10 >= 2 && $mod10 <= 4 ) {
+		return __( 'года', 'zhiraf-ufa' );
+	}
+
+	return __( 'лет', 'zhiraf-ufa' );
+}
+
+/**
+ * Lead paragraph for /o-nas/ with dynamic tenure.
+ */
+function zhiraf_ufa_about_page_lead() {
+	$years = zhiraf_ufa_years_since_april_2011();
+	if ( $years > 0 ) {
+		$tenure = sprintf(
+			/* translators: 1: number of years, 2: «год/года/лет» */
+			__( 'уже %1$d %2$s', 'zhiraf-ufa' ),
+			$years,
+			zhiraf_ufa_ru_years_word( $years )
+		);
+	} else {
+		$tenure = __( 'с апреля 2011 года', 'zhiraf-ufa' );
+	}
+
+	return sprintf(
+		/* translators: %s: tenure phrase, e.g. «уже 15 лет» or «с апреля 2011 года» */
+		__(
+			'Мы — команда профессионалов, которые знают всё о путешествиях. Туристическое агентство «Жираф» %s помогает людям находить идеальные туры по России и за границу. Мы верим, что каждый заслуживает яркий, вдохновляющий и доступный отдых — и делаем всё, чтобы этот отдых стал реальностью.',
+			'zhiraf-ufa'
+		),
+		$tenure
+	);
+}
+
+/**
+ * Team roster for «О нас» (story quotes from legacy site).
+ *
+ * @return array<int,array<string,mixed>>
+ */
+function zhiraf_ufa_about_page_team_roster() {
+	return apply_filters(
+		'zhiraf_ufa_about_page_team_roster',
+		array(
+			array(
+				'name'             => __( 'Рафаэль', 'zhiraf-ufa' ),
+				'role'             => __( 'Директор', 'zhiraf-ufa' ),
+				'desc'             => __( 'Для меня важно, чтобы каждый турист чувствовал себя уверенно, а путешествие начиналось с улыбки — уже с первого звонка нам.', 'zhiraf-ufa' ),
+				'desc_is_quote'    => true,
+				'image'            => 'team-rafael.jpg',
+				'whatsapp_prefill' => __( 'Здравствуйте! Хочу задать вопрос руководителю турагентства «Жираф».', 'zhiraf-ufa' ),
+				'messenger_label'  => __( 'WhatsApp руководителю', 'zhiraf-ufa' ),
+			),
+			array(
+				'name'            => __( 'Зульфия', 'zhiraf-ufa' ),
+				'role'            => __( 'Основатель фирмы «Жираф», заместитель директора', 'zhiraf-ufa' ),
+				'desc'            => __( 'Я подбираю туры так, как подбирала бы их для себя. Главное — понять человека и его мечту.', 'zhiraf-ufa' ),
+				'desc_is_quote'   => true,
+				'image'           => '',
+				'hide_messengers' => true,
+			),
+			array(
+				'name'            => __( 'Альфия', 'zhiraf-ufa' ),
+				'role'            => __( 'Менеджер', 'zhiraf-ufa' ),
+				'desc'            => __( 'Мне нравится, что мы создаём не просто туры, а эмоции. Каждый клиент — как друг, которого ждёшь с фото из отпуска.', 'zhiraf-ufa' ),
+				'desc_is_quote'   => true,
+				'image'           => '',
+				'hide_messengers' => true,
+			),
+			array(
+				'name'            => __( 'Гульнара', 'zhiraf-ufa' ),
+				'role'            => __( 'Менеджер', 'zhiraf-ufa' ),
+				'desc'            => __( 'Туризм — это не просто работа. Это способ дарить людям радость, даже когда за окном зима.', 'zhiraf-ufa' ),
+				'desc_is_quote'   => true,
+				'image'           => '',
+				'hide_messengers' => true,
+			),
+		)
+	);
+}
+
+/**
+ * Trust metrics for the about page hero strip (verifiable only).
  *
  * @return array<int,array{value:string,label:string,detail?:string}>
  */
 function zhiraf_ufa_about_trust_metrics() {
+	$years = zhiraf_ufa_years_since_april_2011();
+	$since = $years > 0
+		? sprintf( '%d %s', $years, zhiraf_ufa_ru_years_word( $years ) )
+		: '2011';
+
 	return apply_filters(
 		'zhiraf_ufa_about_trust_metrics',
 		array(
 			array(
-				'value'  => '2011',
-				'label'  => __( 'год основания', 'zhiraf-ufa' ),
-				'detail' => __( 'Работаем в Уфе без смены юрлица', 'zhiraf-ufa' ),
+				'value'  => $since,
+				'label'  => __( 'на рынке Уфы', 'zhiraf-ufa' ),
+				'detail' => __( 'Семейное агентство с апреля 2011 года', 'zhiraf-ufa' ),
 			),
 			array(
 				'value'  => 'РТА 0012822',
 				'label'  => __( 'реестр турагентств', 'zhiraf-ufa' ),
-				'detail' => __( 'ООО «Жираф», официальный статус', 'zhiraf-ufa' ),
-			),
-			array(
-				'value'  => '24/7',
-				'label'  => __( 'на связи в поездке', 'zhiraf-ufa' ),
-				'detail' => __( 'Менеджер до возвращения домой', 'zhiraf-ufa' ),
-			),
-			array(
-				'value'  => '100%',
-				'label'  => __( 'белые договоры', 'zhiraf-ufa' ),
-				'detail' => __( '132-ФЗ, договор и фискальный чек', 'zhiraf-ufa' ),
+				'detail' => __( 'ООО «Жираф»', 'zhiraf-ufa' ),
 			),
 		)
 	);

@@ -22,14 +22,14 @@ get_header();
 <main id="primary" class="site-main site-main--about">
 	<section class="page-hero page-hero--editorial">
 		<div class="container">
-			<h1><?php esc_html_e( 'О турагентстве «Жираф» в Уфе', 'zhiraf-ufa' ); ?></h1>
-			<p class="lead"><?php esc_html_e( 'Семейное турагентство в Уфе с апреля 2011 года. Честно подбираем и организуем пакетные туры с прямым вылетом из Уфы — без фиктивных цен «от», без навязчивого спама и со строгим соблюдением стандартов туристического законодательства.', 'zhiraf-ufa' ); ?></p>
+			<h1><?php esc_html_e( 'О турфирме «Жираф» — команда, которая превращает отдых в настоящее приключение', 'zhiraf-ufa' ); ?></h1>
+			<p class="lead"><?php echo esc_html( zhiraf_ufa_about_page_lead() ); ?></p>
 		</div>
 	</section>
 
-	<section class="section section--about-trust" aria-label="<?php esc_attr_e( 'Показатели надёжности', 'zhiraf-ufa' ); ?>">
+	<section class="section section--about-trust" aria-label="<?php esc_attr_e( 'Проверяемые факты об агентстве', 'zhiraf-ufa' ); ?>">
 		<div class="container">
-			<div class="about-trust-metrics reveal">
+			<div class="about-trust-metrics about-trust-metrics--duo reveal">
 				<?php foreach ( zhiraf_ufa_about_trust_metrics() as $metric ) : ?>
 					<div class="about-trust-metric">
 						<span class="about-trust-metric__value"><?php echo esc_html( $metric['value'] ); ?></span>
@@ -44,10 +44,10 @@ get_header();
 			<div class="about-office-gallery reveal">
 				<?php foreach ( zhiraf_ufa_about_office_gallery() as $slot ) : ?>
 					<?php
-					$file    = ! empty( $slot['file'] ) ? (string) $slot['file'] : '';
-					$caption = ! empty( $slot['caption'] ) ? (string) $slot['caption'] : '';
+					$file              = ! empty( $slot['file'] ) ? (string) $slot['file'] : '';
+					$caption           = ! empty( $slot['caption'] ) ? (string) $slot['caption'] : '';
 					$placeholder_title = ! empty( $slot['placeholder_title'] ) ? (string) $slot['placeholder_title'] : __( 'Офис турагентства «Жираф» в Уфе', 'zhiraf-ufa' );
-					$has_img = '' !== $file && zhiraf_ufa_theme_image_exists( $file );
+					$has_img           = '' !== $file && zhiraf_ufa_theme_image_exists( $file );
 					?>
 					<figure class="about-office-slot">
 						<div class="about-office-slot__media">
@@ -70,53 +70,31 @@ get_header();
 		</div>
 	</section>
 
-	<section class="section section--sand" id="about-team">
-		<div class="container">
-			<div class="section-head reveal">
-				<h2 class="section-title"><?php esc_html_e( 'Команда агентства «Жираф»', 'zhiraf-ufa' ); ?></h2>
-				<p class="lead"><?php esc_html_e( 'Живые менеджеры в Уфе — с именем, специализацией и прямой связью в мессенджере.', 'zhiraf-ufa' ); ?></p>
-			</div>
-			<div class="about-team-grid">
-				<?php
-				foreach ( zhiraf_ufa_team_roster() as $member ) {
-					get_template_part( 'template-parts/about/team', 'card', array( 'member' => $member ) );
-				}
-				?>
-			</div>
+	<section class="section section--sand">
+		<div class="container container--narrow prose about-story-sections reveal">
+			<h2><?php esc_html_e( 'Как всё началось', 'zhiraf-ufa' ); ?></h2>
+			<p><?php esc_html_e( 'Турфирма «Жираф» открылась в апреле 2011 года благодаря дуэту — Зульфии и Ксении. Они хотели уйти от однообразных массовых путёвок и создать нечто большее: туры с душой, индивидуальный подход, комфорт и эмоции, которые остаются с вами надолго. А в 2014 году идею подхватили Лия, Алина и Рафаэль — для них «Жираф» стал не просто работой, а настоящим семейным бизнесом. Объединив опыт, заботу и любовь к путешествиям, команда превратила турагентство в тёплую и надёжную компанию, где каждый турист — как гость в доме.', 'zhiraf-ufa' ); ?></p>
+
+			<h2><?php esc_html_e( 'Наша миссия', 'zhiraf-ufa' ); ?></h2>
+			<p><?php esc_html_e( 'Мы создаём путешествия, которые вдохновляют. Наша миссия — открывать мир по-новому, формировать уникальные маршруты и заботиться о каждом туристе. Мы подбираем туры и путёвки с учётом целей, бюджета и ожиданий. Работая только с проверенными туроператорами, мы обеспечиваем надёжность и удовольствие от каждого этапа поездки.', 'zhiraf-ufa' ); ?></p>
+
+			<h2><?php esc_html_e( 'Наша цель', 'zhiraf-ufa' ); ?></h2>
+			<p><?php esc_html_e( 'Внедрять высокий стандарт сервиса в сфере туризма. Мы развиваем устойчивый подход к путешествиям — с заботой об экологии, культуре и людях. Для нас важно, чтобы каждый турист чувствовал себя уверенно и безопасно на отдыхе, независимо от направления.', 'zhiraf-ufa' ); ?></p>
 		</div>
 	</section>
 
-	<section class="section">
-		<div class="container about-story-grid">
-			<div class="prose reveal">
-				<h2><?php esc_html_e( 'Наша история и развитие', 'zhiraf-ufa' ); ?></h2>
-				<p><?php esc_html_e( 'Турагентство «Жираф» работает в Уфе с апреля 2011 года. С первых дней главным ориентиром остаётся бережное и честное отношение к путешественникам: подбирать поездку так, как мы выбираем отдых для своих семей. Сегодня вас консультируют директор Рафаэль и менеджеры Яна и Алина.', 'zhiraf-ufa' ); ?></p>
-				<p><?php esc_html_e( 'За годы работы агентство ООО «Жираф» (реестровый номер в Едином федеральном реестре турагентств — РТА 0012822, ИНН 0278177191, ОГРН 1110280012457) выстроило прямые надёжные партнёрские отношения с ведущими туроператорами России. Мы непрерывно инспектируем курорты и отели Турции, ОАЭ, Египта, Таиланда и Вьетнама, чтобы предоставлять проверенную и объективную информацию о каждом объекте размещения.', 'zhiraf-ufa' ); ?></p>
+	<section class="section" id="about-team">
+		<div class="container">
+			<div class="section-head reveal">
+				<h2 class="section-title"><?php esc_html_e( 'Наша команда', 'zhiraf-ufa' ); ?></h2>
+				<p class="lead"><?php esc_html_e( 'За турагентством «Жираф» стоит настоящая команда, которая любит своё дело и знает, что делает каждое путешествие особенным.', 'zhiraf-ufa' ); ?></p>
 			</div>
-			<div class="reveal reveal-delay-1">
-				<h2 class="section-title" style="font-size:1.75rem;margin-bottom:16px;"><?php esc_html_e( 'Ключевые принципы работы', 'zhiraf-ufa' ); ?></h2>
-				<ul class="about-principles">
-					<li>
-						<strong><?php esc_html_e( 'Честность и прозрачность', 'zhiraf-ufa' ); ?></strong>
-						<?php esc_html_e( 'Озвучиваем полную стоимость тура, питание AI/UAI и возможные депозиты до подписания договора.', 'zhiraf-ufa' ); ?>
-					</li>
-					<li>
-						<strong><?php esc_html_e( 'Экспертный фокус', 'zhiraf-ufa' ); ?></strong>
-						<?php esc_html_e( '2–4 проверенных варианта вместо бесконечного списка — с честным сравнением плюсов и минусов.', 'zhiraf-ufa' ); ?>
-					</li>
-					<li>
-						<strong><?php esc_html_e( 'Офис на Гагарина', 'zhiraf-ufa' ); ?></strong>
-						<?php esc_html_e( 'ул. Юрия Гагарина, 74/1, офис 3 — можно приехать на кофе и обсудить поездку лично.', 'zhiraf-ufa' ); ?>
-					</li>
-					<li>
-						<strong><?php esc_html_e( 'Сопровождение до дома', 'zhiraf-ufa' ); ?></strong>
-						<?php esc_html_e( 'На связи от заявки и документов до вылета, отеля и возвращения в Уфу.', 'zhiraf-ufa' ); ?>
-					</li>
-				</ul>
-				<p>
-					<a href="<?php echo esc_url( home_url( '/kontakty/' ) ); ?>" class="btn btn--outline btn--sm"><?php esc_html_e( 'Контакты и реквизиты', 'zhiraf-ufa' ); ?></a>
-					<a href="<?php echo esc_url( home_url( '/tour/' ) ); ?>" class="btn btn--outline btn--sm"><?php esc_html_e( 'Каталог направлений', 'zhiraf-ufa' ); ?></a>
-				</p>
+			<div class="about-team-grid about-team-grid--quad">
+				<?php
+				foreach ( zhiraf_ufa_about_page_team_roster() as $member ) {
+					get_template_part( 'template-parts/about/team', 'card', array( 'member' => $member ) );
+				}
+				?>
 			</div>
 		</div>
 	</section>

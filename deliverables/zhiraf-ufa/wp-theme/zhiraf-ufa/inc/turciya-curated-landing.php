@@ -106,82 +106,257 @@ function zhiraf_ufa_turciya_apply_bg_pricing( array $card ) {
 }
 
 /**
- * Footnote under curated card price (API vs editorial fallback).
+ * Departure city for curated card copy (from live offer or default Уфа).
+ *
+ * @param array<string,mixed> $hotel Card row.
+ * @return string
+ */
+function zhiraf_ufa_curated_card_departure_city( array $hotel ) {
+	if ( ! empty( $hotel['tour_offer'] ) && is_array( $hotel['tour_offer'] ) ) {
+		$city = ! empty( $hotel['tour_offer']['departure_city'] ) ? trim( (string) $hotel['tour_offer']['departure_city'] ) : '';
+		if ( '' !== $city && ! preg_match( '/^(null|0|undefined)$/i', $city ) ) {
+			return $city;
+		}
+	}
+
+	return __( 'Уфа', 'zhiraf-ufa' );
+}
+
+/**
+ * City name in the «из …» form (Уфа → Уфы).
+ *
+ * @param string $city Nominative city or a phrase that already starts with «из».
+ * @return string
+ */
+function zhiraf_ufa_departure_city_genitive( $city ) {
+	$city = trim( (string) $city );
+	if ( preg_match( '/^из\s+(.+)$/ui', $city, $m ) ) {
+		return trim( (string) $m[1] );
+	}
+
+	$map = array(
+		'Уфа'              => 'Уфы',
+		'уфа'              => 'Уфы',
+		'Москва'           => 'Москвы',
+		'москва'           => 'Москвы',
+		'Казань'           => 'Казани',
+		'казань'           => 'Казани',
+		'Самара'           => 'Самары',
+		'самара'           => 'Самары',
+		'Екатеринбург'     => 'Екатеринбурга',
+		'екатеринбург'     => 'Екатеринбурга',
+		'Санкт-Петербург'  => 'Санкт-Петербурга',
+		'санкт-петербург'  => 'Санкт-Петербурга',
+		'Петербург'        => 'Петербурга',
+		'петербург'        => 'Петербурга',
+	);
+	if ( isset( $map[ $city ] ) ) {
+		return $map[ $city ];
+	}
+	if ( function_exists( 'mb_strtolower' ) ) {
+		$lower = mb_strtolower( $city, 'UTF-8' );
+		if ( isset( $map[ $lower ] ) ) {
+			return $map[ $lower ];
+		}
+	}
+
+	return '' !== $city ? $city : 'Уфы';
+}
+
+/**
+ * Genitive departure city for a destination landing row.
+ *
+ * @param array<string,mixed> $dest Landing data.
+ * @return string
+ */
+function zhiraf_ufa_destination_departure_genitive( $dest ) {
+	$raw = '';
+	if ( is_array( $dest ) && ! empty( $dest['departure'] ) ) {
+		$raw = (string) $dest['departure'];
+	}
+	if ( '' === trim( $raw ) ) {
+		$raw = 'Уфа';
+	}
+
+	return zhiraf_ufa_departure_city_genitive( $raw );
+}
+
+/**
+ * Line above the price on curated hotel cards. Empty unless the quote is live.
+ *
+ * @param array<string,mixed> $hotel Card row.
+ * @return string
+ */
+function zhiraf_ufa_curated_card_price_caption( array $hotel ) {
+	if ( 'live' !== zhiraf_ufa_curated_card_price_kind( $hotel ) ) {
+		return '';
+	}
+
+	return sprintf(
+		/* translators: %s: departure city in genitive, e.g. Уфы */
+		__( 'за двоих с перелётом из %s:', 'zhiraf-ufa' ),
+		zhiraf_ufa_departure_city_genitive( zhiraf_ufa_curated_card_departure_city( $hotel ) )
+	);
+}
+
+/**
+ * Whether the card has a live quote with departure date and nights (Tourvisor or BG).
+ *
+ * @param array<string,mixed> $hotel Card row.
+ * @return bool
+ */
+function zhiraf_ufa_curated_card_has_live_price( array $hotel ) {
+	if ( empty( $hotel['price_from_api'] ) || empty( $hotel['tour_offer'] ) || ! is_array( $hotel['tour_offer'] ) ) {
+		return false;
+	}
+	$amount = (int) ( $hotel['price_rub'] ?? 0 );
+	if ( $amount <= 0 ) {
+		return false;
+	}
+
+	$tour   = $hotel['tour_offer'];
+	$date   = ! empty( $tour['departure_date'] ) ? (string) $tour['departure_date'] : '';
+	$nights = isset( $tour['nights'] ) ? (int) $tour['nights'] : 0;
+	if ( $nights <= 0 || $nights > 60 ) {
+		return false;
+	}
+
+	$ymd = function_exists( 'zhiraf_ufa_normalize_departure_date_ymd' )
+		? zhiraf_ufa_normalize_departure_date_ymd( $date )
+		: '';
+
+	return '' !== $ymd;
+}
+
+/**
+ * Price state for a curated card: live quote, editorial orientir, or on request.
+ *
+ * @param array<string,mixed> $hotel Card row.
+ * @return string live|orientir|request
+ */
+function zhiraf_ufa_curated_card_price_kind( array $hotel ) {
+	$amount = (int) ( $hotel['price_rub'] ?? 0 );
+	if ( $amount > 0 && zhiraf_ufa_curated_card_has_live_price( $hotel ) ) {
+		return 'live';
+	}
+	if ( $amount > 0 ) {
+		return 'orientir';
+	}
+
+	return 'request';
+}
+
+/**
+ * Drop supplier names, empty tokens and dangling separators from a price footnote.
+ *
+ * @param string $note Raw note.
+ * @return string
+ */
+function zhiraf_ufa_curated_card_clean_price_note( $note ) {
+	$note = trim( (string) $note );
+	if ( '' === $note ) {
+		return '';
+	}
+
+	$note = preg_replace( '/tourvisor/iu', '', $note );
+	$note = preg_replace( '/\b(null|undefined)\b/iu', '', (string) $note );
+	$note = preg_replace( '/\s*·\s*(·\s*)+/u', ' · ', (string) $note );
+	$note = preg_replace( '/(?:^|\s)·\s*$/u', '', (string) $note );
+	$note = preg_replace( '/^\s*·\s*/u', '', (string) $note );
+	$note = preg_replace( '/\s{2,}/u', ' ', (string) $note );
+	$note = trim( (string) $note, " \t\n\r\0\x0B·" );
+
+	if ( '' === $note || preg_match( '/^вылет\s*$/iu', $note ) ) {
+		return '';
+	}
+
+	return $note;
+}
+
+/**
+ * One human line under a live price: «Вылет 30 нояб. · 9 ночей».
+ *
+ * @param array<string,mixed> $hotel Card row.
+ * @return string
+ */
+function zhiraf_ufa_curated_card_live_price_note( array $hotel ) {
+	if ( 'live' !== zhiraf_ufa_curated_card_price_kind( $hotel ) || empty( $hotel['tour_offer'] ) || ! is_array( $hotel['tour_offer'] ) ) {
+		return '';
+	}
+
+	$tour       = $hotel['tour_offer'];
+	$date_label = function_exists( 'zhiraf_ufa_format_departure_date_short' )
+		? zhiraf_ufa_format_departure_date_short( (string) ( $tour['departure_date'] ?? '' ) )
+		: '';
+	$nights     = (int) ( $tour['nights'] ?? 0 );
+	$nights_text = ( $nights > 0 && $nights <= 60 && function_exists( 'zhiraf_ufa_plural_nights' ) )
+		? zhiraf_ufa_plural_nights( $nights )
+		: '';
+
+	if ( '' === $date_label || '' === $nights_text ) {
+		return '';
+	}
+
+	return zhiraf_ufa_curated_card_clean_price_note(
+		sprintf(
+			/* translators: 1: short departure date, 2: nights phrase */
+			__( 'Вылет %1$s · %2$s', 'zhiraf-ufa' ),
+			$date_label,
+			$nights_text
+		)
+	);
+}
+
+/**
+ * Main price line on curated cards (live quote, editorial orientir, or on request).
+ *
+ * @param array<string,mixed> $hotel Card row.
+ * @return string
+ */
+function zhiraf_ufa_curated_card_price_display( array $hotel ) {
+	$amount = (int) ( $hotel['price_rub'] ?? 0 );
+	$kind   = zhiraf_ufa_curated_card_price_kind( $hotel );
+
+	if ( 'live' === $kind ) {
+		return zhiraf_ufa_turciya_curated_format_price( $amount );
+	}
+
+	if ( 'orientir' === $kind ) {
+		return sprintf(
+			/* translators: %s: amount with thin spaces, without the word «от» */
+			__( 'Ориентир от %s ₽', 'zhiraf-ufa' ),
+			number_format( $amount, 0, '.', ' ' )
+		);
+	}
+
+	return __( 'Цена по запросу', 'zhiraf-ufa' );
+}
+
+/**
+ * Footnote under curated card price (live date, orientir, or on request).
  *
  * @param array<string,mixed> $hotel Card row.
  * @return string
  */
 function zhiraf_ufa_turciya_curated_price_note( array $hotel ) {
-	if ( ! empty( $hotel['price_from_api'] ) && ! empty( $hotel['tour_offer'] ) && is_array( $hotel['tour_offer'] ) ) {
-		$tour        = $hotel['tour_offer'];
-		$source      = ! empty( $hotel['price_source'] ) ? (string) $hotel['price_source'] : 'bg';
-		if ( 'tourvisor' === $source ) {
-			$place = ! empty( $tour['place'] ) ? (string) $tour['place'] : '';
-			$date  = ! empty( $tour['departure_date'] ) ? (string) $tour['departure_date'] : '';
-			$nights = ! empty( $tour['nights'] ) ? (int) $tour['nights'] : 0;
-			if ( '' !== $place && '' !== $date && $nights > 0 ) {
-				return sprintf(
-					/* translators: 1: place, 2: departure date, 3: nights count */
-					__( 'Цена Tourvisor, %1$s: вылет %2$s, %3$d ночей, за 2 взрослых с перелётом из Уфы.', 'zhiraf-ufa' ),
-					$place,
-					$date,
-					$nights
-				);
-			}
-			if ( '' !== $place ) {
-				return sprintf(
-					/* translators: %s: resort or city from the parser */
-					__( 'Цена Tourvisor по этому отелю, %s. За 2 взрослых с перелётом из Уфы.', 'zhiraf-ufa' ),
-					$place
-				);
-			}
+	$kind = zhiraf_ufa_curated_card_price_kind( $hotel );
 
-			return __( 'Цена Tourvisor по этому отелю. За 2 взрослых с перелётом из Уфы.', 'zhiraf-ufa' );
-		}
-		$scope       = ! empty( $hotel['price_scope'] ) ? (string) $hotel['price_scope'] : 'hotel';
-		$date        = ! empty( $tour['departure_date'] ) ? (string) $tour['departure_date'] : '';
-		$nights      = ! empty( $tour['nights'] ) ? (int) $tour['nights'] : 0;
-		$nights_text = $nights > 0 && function_exists( 'zhiraf_ufa_plural_nights' )
-			? zhiraf_ufa_plural_nights( $nights )
-			: ( $nights > 0 ? sprintf( _n( '%d ночь', '%d ночи', $nights, 'zhiraf-ufa' ), $nights ) : '' );
-		$price_date  = ! empty( $tour['price_date'] ) ? (string) $tour['price_date'] : '';
-		$bg_hotel    = ! empty( $tour['hotel_name'] ) ? (string) $tour['hotel_name'] : '';
-
-		if ( 'hotel' === $scope && '' !== $date && '' !== $nights_text ) {
-			if ( '' !== $price_date ) {
-				return sprintf(
-					/* translators: 1: departure date, 2: nights phrase, 3: price calculation date */
-					__( 'Минимальная цена по этому отелю: вылет %1$s, %2$s, за 2 взрослых с перелётом из Уфы, трансфером, страховкой и питанием. Курс туроператора на %3$s.', 'zhiraf-ufa' ),
-					$date,
-					$nights_text,
-					$price_date
-				);
-			}
-
-			return sprintf(
-				/* translators: 1: departure date, 2: nights phrase */
-				__( 'Минимальная цена по этому отелю: вылет %1$s, %2$s, за 2 взрослых — по данным туроператора.', 'zhiraf-ufa' ),
-				$date,
-				$nights_text
-			);
-		}
-
-		if ( 'country' === $scope && '' !== $date && '' !== $nights_text ) {
-			return sprintf(
-				/* translators: 1: departure date, 2: nights phrase, 3: BG hotel name */
-				__( 'Минимальная цена по Турции с главной: вылет %1$s, %2$s, в смете %3$s. За 2 взрослых с перелётом из Уфы.', 'zhiraf-ufa' ),
-				$date,
-				$nights_text,
-				$bg_hotel ? $bg_hotel : '—'
-			);
+	if ( 'live' === $kind ) {
+		$live = zhiraf_ufa_curated_card_live_price_note( $hotel );
+		if ( '' !== $live ) {
+			return $live;
 		}
 	}
 
-	if ( ! empty( $hotel['price_api_unavailable'] ) ) {
-		return __( 'По этому отелю нет позиции в онлайн-прайсе туроператора из Уфы — запросим актуальную смету. Сумма «от» на карточке — редакционный ориентир.', 'zhiraf-ufa' );
+	if ( 'orientir' === $kind || ( 'live' === $kind && (int) ( $hotel['price_rub'] ?? 0 ) > 0 ) ) {
+		return __( 'Базовый расчёт — уточним актуальный тариф под даты', 'zhiraf-ufa' );
 	}
 
-	return __( '7–9 ночей, ориентир (включая прямой перелёт из Уфы, трансфер, страховку и питание).', 'zhiraf-ufa' );
+	return sprintf(
+		/* translators: %s: departure city in genitive */
+		__( 'Рассчитаем под ваши даты и вылет из %s', 'zhiraf-ufa' ),
+		zhiraf_ufa_departure_city_genitive( zhiraf_ufa_curated_card_departure_city( $hotel ) )
+	);
 }
 
 /**
@@ -234,13 +409,13 @@ function zhiraf_ufa_turciya_curated_hotels() {
 			'image_alt'     => __( 'Базовый доступный тур в Турцию, Аланья', 'zhiraf-ufa' ),
 			'badge'         => __( 'Старт по Турции', 'zhiraf-ufa' ),
 			'badge_mod'     => 'home-price',
-			'resort_pill'   => __( 'Аланья • 4★ All Inclusive', 'zhiraf-ufa' ),
+			'resort_pill'   => __( 'Аланья • 4 All Inclusive', 'zhiraf-ufa' ),
 			'subtitle'      => __( 'Базовый комфорт', 'zhiraf-ufa' ),
 			'rating'        => '4.35',
-			'name'          => __( 'Sun Fire Beach Hotel 4★', 'zhiraf-ufa' ),
+			'name'          => __( 'Sun Fire Beach Hotel 4', 'zhiraf-ufa' ),
 			'description'   => __( 'Честный вход на море с прямым чартером из Уфы и трёхразовым питанием.', 'zhiraf-ufa' ),
-			'caveat'        => __( 'Пляж через переход, номера 4★ попроще лидеров курорта.', 'zhiraf-ufa' ),
-			'meal'          => __( '4★ All Inclusive', 'zhiraf-ufa' ),
+			'caveat'        => __( 'Пляж через переход, номера 4 попроще лидеров курорта.', 'zhiraf-ufa' ),
+			'meal'          => __( '4 All Inclusive', 'zhiraf-ufa' ),
 			'price_rub'     => $base_price,
 			'price_emphasis'=> true,
 			'wa_prefill'    => zhiraf_ufa_turciya_curated_messenger_prefill( 'Sun Fire Beach Hotel 4★' ),
@@ -253,12 +428,12 @@ function zhiraf_ufa_turciya_curated_hotels() {
 			'badge'       => __( 'Идеально детям', 'zhiraf-ufa' ),
 			'badge_mod'   => 'family',
 			'resort_pill' => __( 'Сиде • Песчаный вход', 'zhiraf-ufa' ),
-			'subtitle'    => __( '5★ Ultra All Inclusive', 'zhiraf-ufa' ),
+			'subtitle'    => __( '5 Ultra All Inclusive', 'zhiraf-ufa' ),
 			'rating'      => '4.85',
-			'name'        => __( 'Marvida Family Eco 5★', 'zhiraf-ufa' ),
+			'name'        => __( 'Marvida Family Eco 5', 'zhiraf-ufa' ),
 			'description' => __( 'Пологий песок, луна-парк и отдельный стол для малышей.', 'zhiraf-ufa' ),
 			'caveat'      => __( '2-я линия: до пляжа ~450 м, каждые 5 мин шаттл через озеро.', 'zhiraf-ufa' ),
-			'meal'        => __( '5★ UAI', 'zhiraf-ufa' ),
+			'meal'        => __( '5 UAI', 'zhiraf-ufa' ),
 			'price_rub'   => 174000,
 			'wa_prefill'  => zhiraf_ufa_turciya_curated_messenger_prefill( 'Marvida Family Eco 5★' ),
 		),
@@ -270,12 +445,12 @@ function zhiraf_ufa_turciya_curated_hotels() {
 			'badge'       => __( 'Хит цена/качество', 'zhiraf-ufa' ),
 			'badge_mod'   => 'value',
 			'resort_pill' => __( 'Аланья • 1-я линия', 'zhiraf-ufa' ),
-			'subtitle'    => __( '5★ All Inclusive', 'zhiraf-ufa' ),
+			'subtitle'    => __( '5 All Inclusive', 'zhiraf-ufa' ),
 			'rating'      => '4.78',
-			'name'        => __( 'Quattro Beach Spa Resort 5★', 'zhiraf-ufa' ),
+			'name'        => __( 'Quattro Beach Spa Resort 5', 'zhiraf-ufa' ),
 			'description' => __( 'Первая линия, сильная линия морепродуктов и свежие номера.', 'zhiraf-ufa' ),
 			'caveat'      => __( 'Вечером у пляжа оживлённо — ранний сон лучше в корпусе подальше от сцены.', 'zhiraf-ufa' ),
-			'meal'        => __( '5★ AI', 'zhiraf-ufa' ),
+			'meal'        => __( '5 AI', 'zhiraf-ufa' ),
 			'price_rub'   => 152000,
 			'wa_prefill'  => zhiraf_ufa_turciya_curated_messenger_prefill( 'Quattro Beach Spa Resort 5★' ),
 		),
@@ -287,12 +462,12 @@ function zhiraf_ufa_turciya_curated_hotels() {
 			'badge'       => __( 'Только для взрослых 16+', 'zhiraf-ufa' ),
 			'badge_mod'   => 'adults',
 			'resort_pill' => __( 'Сиде • 16+', 'zhiraf-ufa' ),
-			'subtitle'    => __( '5★ Ultra All Inclusive', 'zhiraf-ufa' ),
+			'subtitle'    => __( '5 Ultra All Inclusive', 'zhiraf-ufa' ),
 			'rating'      => '4.90',
-			'name'        => __( 'Commodore Elite Suites 5★', 'zhiraf-ufa' ),
+			'name'        => __( 'Commodore Elite Suites 5', 'zhiraf-ufa' ),
 			'description' => __( 'Формат 16+, тишина у бассейна и широкий приватный пляж.', 'zhiraf-ufa' ),
 			'caveat'      => __( 'Часть импортного алкоголя в баре — за доплату (типично для UAI).', 'zhiraf-ufa' ),
-			'meal'        => __( '5★ UAI', 'zhiraf-ufa' ),
+			'meal'        => __( '5 UAI', 'zhiraf-ufa' ),
 			'price_rub'   => 198000,
 			'wa_prefill'  => zhiraf_ufa_turciya_curated_messenger_prefill( 'Commodore Elite Suites 5★' ),
 		),
@@ -304,12 +479,12 @@ function zhiraf_ufa_turciya_curated_hotels() {
 			'badge'       => __( 'Сосны и горы', 'zhiraf-ufa' ),
 			'badge_mod'   => 'nature',
 			'resort_pill' => __( 'Кемер • 1-я линия', 'zhiraf-ufa' ),
-			'subtitle'    => __( '5★ Ultra All Inclusive', 'zhiraf-ufa' ),
+			'subtitle'    => __( '5 Ultra All Inclusive', 'zhiraf-ufa' ),
 			'rating'      => '4.82',
-			'name'        => __( 'Akka Antedon Hotel 5★', 'zhiraf-ufa' ),
+			'name'        => __( 'Akka Antedon Hotel 5', 'zhiraf-ufa' ),
 			'description' => __( 'Сосны, чистая вода и целебный хвойный воздух у подножия Тавра.', 'zhiraf-ufa' ),
 			'caveat'      => __( 'Галечный вход в море — без аквашуз не обойтись.', 'zhiraf-ufa' ),
-			'meal'        => __( '5★ UAI', 'zhiraf-ufa' ),
+			'meal'        => __( '5 UAI', 'zhiraf-ufa' ),
 			'price_rub'   => 186000,
 			'wa_prefill'  => zhiraf_ufa_turciya_curated_messenger_prefill( 'Akka Antedon Hotel 5★' ),
 		),
@@ -321,12 +496,12 @@ function zhiraf_ufa_turciya_curated_hotels() {
 			'badge'       => __( 'Премиум-сервис', 'zhiraf-ufa' ),
 			'badge_mod'   => 'premium',
 			'resort_pill' => __( 'Белек • High Class', 'zhiraf-ufa' ),
-			'subtitle'    => __( '5★ High Class All Inclusive', 'zhiraf-ufa' ),
+			'subtitle'    => __( '5 High Class All Inclusive', 'zhiraf-ufa' ),
 			'rating'      => '4.95',
-			'name'        => __( 'Voyage Belek Golf & Spa 5★', 'zhiraf-ufa' ),
+			'name'        => __( 'Voyage Belek Golf & Spa 5', 'zhiraf-ufa' ),
 			'description' => __( 'High Class сервис, гастрономия и виллы среди сосен у своего пляжа.', 'zhiraf-ufa' ),
 			'caveat'      => __( 'A la carte и коллекционный алкоголь — по записи и с доплатой.', 'zhiraf-ufa' ),
-			'meal'        => __( '5★ HCI', 'zhiraf-ufa' ),
+			'meal'        => __( '5 HCI', 'zhiraf-ufa' ),
 			'price_rub'   => 245000,
 			'wa_prefill'  => zhiraf_ufa_turciya_curated_messenger_prefill( 'Voyage Belek Golf & Spa 5★' ),
 		),
@@ -547,16 +722,16 @@ function zhiraf_ufa_turciya_pool_meal_concept( $hotel_name, $category_slug ) {
 	$hotel_name    = (string) $hotel_name;
 	$category_slug = sanitize_key( (string) $category_slug );
 	if ( preg_match( '/4\s*★/u', $hotel_name ) ) {
-		return __( '4★ All Inclusive', 'zhiraf-ufa' );
+		return __( '4 All Inclusive', 'zhiraf-ufa' );
 	}
 	if ( 'premium' === $category_slug ) {
-		return __( '5★ High Class All Inclusive', 'zhiraf-ufa' );
+		return __( '5 High Class All Inclusive', 'zhiraf-ufa' );
 	}
 	if ( in_array( $category_slug, array( 'family', 'couples' ), true ) ) {
-		return __( '5★ Ultra All Inclusive', 'zhiraf-ufa' );
+		return __( '5 Ultra All Inclusive', 'zhiraf-ufa' );
 	}
 
-	return __( '5★ All Inclusive', 'zhiraf-ufa' );
+	return __( '5 All Inclusive', 'zhiraf-ufa' );
 }
 
 /**
@@ -848,7 +1023,7 @@ function zhiraf_ufa_turciya_json_row_to_card( $row ) {
 
 	$bg_hotel_id = ! empty( $row['bg_hotel_id'] ) ? trim( (string) $row['bg_hotel_id'] ) : '';
 
-	return array(
+	$card = array(
 		'bg_hotel_id'   => $bg_hotel_id,
 		'pool_id'       => $pool_id,
 		'json_hotel_id' => $pool_id,
@@ -875,6 +1050,7 @@ function zhiraf_ufa_turciya_json_row_to_card( $row ) {
 		'price_rub'     => zhiraf_ufa_turciya_pool_price_rub( $row ),
 		'wa_prefill'    => zhiraf_ufa_turciya_curated_messenger_prefill( $name ),
 	);
+	return zhiraf_ufa_curated_card_apply_ta_from_json_row( $card, $row );
 }
 
 /**
@@ -908,13 +1084,17 @@ function zhiraf_ufa_turciya_catalog_hotels() {
 		$row['pool_rank']   = $rank;
 		$row['filter_tags'] = zhiraf_ufa_turciya_starter_filter_tags( $row );
 		if ( '' !== $name_key && isset( $json_by_name[ $name_key ] ) ) {
-			$image = zhiraf_ufa_turciya_image_from_json_row( $json_by_name[ $name_key ] );
+			$json_row = $json_by_name[ $name_key ];
+			$image    = zhiraf_ufa_turciya_image_from_json_row( $json_row );
 			$row['image']         = $image['image'];
 			$row['image_remote']  = $image['image_remote'];
 			$row['image_width']   = $image['image_width'];
 			$row['image_height']  = $image['image_height'];
-			if ( ! empty( $json_by_name[ $name_key ]['id'] ) ) {
-				$row['json_hotel_id'] = (int) $json_by_name[ $name_key ]['id'];
+			if ( ! empty( $json_row['id'] ) ) {
+				$row['json_hotel_id'] = (int) $json_row['id'];
+			}
+			if ( function_exists( 'zhiraf_ufa_curated_card_apply_ta_from_json_row' ) ) {
+				$row = zhiraf_ufa_curated_card_apply_ta_from_json_row( $row, $json_row );
 			}
 		}
 		$hotels[] = zhiraf_ufa_turciya_finalize_catalog_card( zhiraf_ufa_turciya_apply_bg_pricing( $row ) );
@@ -946,42 +1126,42 @@ function zhiraf_ufa_turciya_catalog_filters() {
 		array(
 			'id'    => 'starter',
 			'group' => 'default',
-			'label' => __( '⭐ Стартовый топ (6)', 'zhiraf-ufa' ),
+			'label' => __( 'Стартовый топ (6)', 'zhiraf-ufa' ),
 			'title' => __( 'Туры в Турцию: 6 проверенных вариантов', 'zhiraf-ufa' ),
 			'desc'  => __( 'Базовый тур с главной страницы + 5 отелей под разные сценарии отдыха с прямым рейсом из Уфы.', 'zhiraf-ufa' ),
 		),
 		array(
 			'id'    => 'resort-side',
 			'group' => 'resort',
-			'label' => __( '🏖️ Сиде', 'zhiraf-ufa' ),
+			'label' => __( 'Сиде', 'zhiraf-ufa' ),
 			'title' => __( 'Отели Сиде (песчаные пляжи)', 'zhiraf-ufa' ),
 			'desc'  => __( 'Отобранные отели Сиде с пологим берегом без плит — до 6 лучших из нашей базы.', 'zhiraf-ufa' ),
 		),
 		array(
 			'id'    => 'resort-kemer',
 			'group' => 'resort',
-			'label' => __( '🌲 Кемер', 'zhiraf-ufa' ),
+			'label' => __( 'Кемер', 'zhiraf-ufa' ),
 			'title' => __( 'Отели Кемера (горы и сосны)', 'zhiraf-ufa' ),
 			'desc'  => __( 'Проверенные отели среди реликтовых сосен с кристально чистой водой.', 'zhiraf-ufa' ),
 		),
 		array(
 			'id'    => 'resort-alanya',
 			'group' => 'resort',
-			'label' => __( '☀️ Аланья', 'zhiraf-ufa' ),
+			'label' => __( 'Аланья', 'zhiraf-ufa' ),
 			'title' => __( 'Отели Аланьи (максимальная выгода)', 'zhiraf-ufa' ),
 			'desc'  => __( 'Лучшие предложения по соотношению цены и тёплого моря.', 'zhiraf-ufa' ),
 		),
 		array(
 			'id'    => 'resort-belek',
 			'group' => 'resort',
-			'label' => __( '👑 Белек', 'zhiraf-ufa' ),
-			'title' => __( 'Отели Белека (High-End 5★)', 'zhiraf-ufa' ),
+			'label' => __( 'Белек', 'zhiraf-ufa' ),
+			'title' => __( 'Отели Белека (High-End 5)', 'zhiraf-ufa' ),
 			'desc'  => __( 'Флагманские отели с закрытой территорией и сервисом премиум-уровня.', 'zhiraf-ufa' ),
 		),
 		array(
 			'id'        => 'resort-antalya',
 			'group'     => 'resort',
-			'label'     => __( '🏙️ Анталья', 'zhiraf-ufa' ),
+			'label'     => __( 'Анталья', 'zhiraf-ufa' ),
 			'title'     => __( 'Отели Антальи (город и Лара)', 'zhiraf-ufa' ),
 			'desc'      => __( 'Короткий трансфер, пляжи Лара / Коньяалты, Калеичи и шопинг — до 6 отелей из базы.', 'zhiraf-ufa' ),
 			'guide_url' => zhiraf_ufa_turciya_resort_guide_url( 'antalya' ),
@@ -989,21 +1169,21 @@ function zhiraf_ufa_turciya_catalog_filters() {
 		array(
 			'id'    => 'need-family',
 			'group' => 'need',
-			'label' => __( '👨‍👩‍👧 С детьми', 'zhiraf-ufa' ),
+			'label' => __( 'С детьми', 'zhiraf-ufa' ),
 			'title' => __( 'Отели для отдыха с детьми', 'zhiraf-ufa' ),
 			'desc'  => __( 'Пологий песчаный вход, горки, детское меню и спокойный трансфер.', 'zhiraf-ufa' ),
 		),
 		array(
 			'id'    => 'need-adults',
 			'group' => 'need',
-			'label' => __( '🥂 Без детей 16+', 'zhiraf-ufa' ),
+			'label' => __( 'Без детей 16+', 'zhiraf-ufa' ),
 			'title' => __( 'Отели только для взрослых (16+ / 18+)', 'zhiraf-ufa' ),
 			'desc'  => __( 'Никакого детского шума, тишина, спа и романтическая атмосфера.', 'zhiraf-ufa' ),
 		),
 		array(
 			'id'    => 'need-price',
 			'group' => 'need',
-			'label' => __( '⚖️ Хит цена/качество', 'zhiraf-ufa' ),
+			'label' => __( 'Хит цена/качество', 'zhiraf-ufa' ),
 			'title' => __( 'Хиты «Цена / Качество»', 'zhiraf-ufa' ),
 			'desc'  => __( 'Отели, где сервис и питание существенно выше уплаченных денег.', 'zhiraf-ufa' ),
 		),
@@ -1138,7 +1318,7 @@ function zhiraf_ufa_turciya_resort_pick_cards() {
 			'guide_url'    => zhiraf_ufa_turciya_resort_guide_url( 'belek' ),
 			'guide_label'  => __( 'На страницу →', 'zhiraf-ufa' ),
 			'name'         => __( 'Белек', 'zhiraf-ufa' ),
-			'subtitle'     => __( 'Сервис 5★ Lux', 'zhiraf-ufa' ),
+			'subtitle'     => __( 'Сервис 5 Lux', 'zhiraf-ufa' ),
 			'tag'          => __( 'Премиум', 'zhiraf-ufa' ),
 			'tag_mod'      => 'premium',
 			'transfer'     => __( '~30–40 мин', 'zhiraf-ufa' ),
@@ -1192,17 +1372,17 @@ function zhiraf_ufa_turciya_resort_pick_cards() {
 function zhiraf_ufa_turciya_expert_nuances() {
 	return array(
 		array(
-			'icon'  => '🌊',
+			'icon' => 'waves',
 			'title' => __( 'Заход в море и пляжи', 'zhiraf-ufa' ),
 			'text'  => __( 'На Сиде и Аланье — пологий песок для детей; у Кемера чаще галька, но вода прозрачнее. Уточняем тип берега и пирс до брони.', 'zhiraf-ufa' ),
 		),
 		array(
-			'icon'  => '🚌',
+			'icon' => 'bus',
 			'title' => __( 'Трансферы по курортам', 'zhiraf-ufa' ),
 			'text'  => __( 'До Антальи и Белека — 20–40 минут от аэропорта. До Сиде и Кемера — около часа, до Аланьи — от 2 часов по побережью. Учитываем это при подборе с детьми.', 'zhiraf-ufa' ),
 		),
 		array(
-			'icon'  => '✈',
+			'icon' => 'plane',
 			'title' => __( 'Прямой чартер из Уфы', 'zhiraf-ufa' ),
 			'text'  => __( 'Вылет из Уфы в Анталью — в среднем 4,5–5 часов. Багаж, время вылета и трансфер фиксируем в договоре до оплаты.', 'zhiraf-ufa' ),
 		),

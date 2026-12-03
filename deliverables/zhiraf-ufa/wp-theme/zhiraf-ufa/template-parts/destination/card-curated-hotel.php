@@ -57,13 +57,22 @@ if ( $price_amount <= 0 && $is_base_slot ) {
 		$price_amount = zhiraf_ufa_turciya_hub_min_price_rub();
 	}
 }
-$price_label = function_exists( 'zhiraf_ufa_turciya_curated_format_price' ) && $price_amount > 0
-	? zhiraf_ufa_turciya_curated_format_price( $price_amount )
-	: ( function_exists( 'zhiraf_ufa_format_tour_price' ) ? zhiraf_ufa_format_tour_price( 0 ) : '' );
+$hotel['price_rub'] = $price_amount;
+$price_kind = function_exists( 'zhiraf_ufa_curated_card_price_kind' )
+	? zhiraf_ufa_curated_card_price_kind( $hotel )
+	: ( $price_amount > 0 ? 'orientir' : 'request' );
+$price_caption = function_exists( 'zhiraf_ufa_curated_card_price_caption' )
+	? zhiraf_ufa_curated_card_price_caption( $hotel )
+	: ( 'live' === $price_kind ? __( 'за двоих с перелётом из Уфы:', 'zhiraf-ufa' ) : '' );
+$price_label = function_exists( 'zhiraf_ufa_curated_card_price_display' )
+	? zhiraf_ufa_curated_card_price_display( $hotel )
+	: ( function_exists( 'zhiraf_ufa_turciya_curated_format_price' ) && $price_amount > 0
+		? zhiraf_ufa_turciya_curated_format_price( $price_amount )
+		: __( 'Цена по запросу', 'zhiraf-ufa' ) );
 $concept     = ! empty( $hotel['subtitle'] ) ? (string) $hotel['subtitle'] : '';
 $price_note  = function_exists( 'zhiraf_ufa_turciya_curated_price_note' )
-	? zhiraf_ufa_turciya_curated_price_note( $hotel )
-	: __( '7–9 ночей, ориентир (включая прямой перелёт из Уфы, трансфер, страховку и питание).', 'zhiraf-ufa' );
+	? trim( zhiraf_ufa_turciya_curated_price_note( $hotel ) )
+	: '';
 $badge_mod   = ! empty( $hotel['badge_mod'] ) ? sanitize_html_class( (string) $hotel['badge_mod'] ) : 'default';
 $is_starter  = in_array( 'starter', $filter_tags, true );
 $hide_init   = ! empty( $hotel['initial_hidden'] ) || ! $is_starter;
@@ -71,6 +80,8 @@ if ( $hide_init ) {
 	$card_class .= ' is-hidden';
 }
 $pool_id     = ! empty( $hotel['pool_id'] ) ? sanitize_html_class( (string) $hotel['pool_id'] ) : '';
+$ta_id       = ! empty( $hotel['ta_location_id'] ) ? (int) $hotel['ta_location_id'] : 0;
+$ta_url      = ! empty( $hotel['tripadvisor_url'] ) ? esc_url( (string) $hotel['tripadvisor_url'] ) : '';
 $honest_raw  = '';
 if ( ! empty( $hotel['caveat'] ) ) {
 	$honest_raw = (string) $hotel['caveat'];
@@ -90,6 +101,12 @@ $honest_raw = trim( $honest_raw );
 	<?php if ( '' !== $pool_id ) : ?>
 		data-pool-id="<?php echo esc_attr( $pool_id ); ?>"
 	<?php endif; ?>
+	<?php if ( $ta_id > 0 ) : ?>
+		data-ta-location-id="<?php echo esc_attr( (string) $ta_id ); ?>"
+	<?php endif; ?>
+	<?php if ( '' !== $ta_url ) : ?>
+		data-tripadvisor-url="<?php echo esc_attr( $ta_url ); ?>"
+	<?php endif; ?>
 	<?php echo $hide_init ? ' hidden' : ''; ?>
 >
 	<div class="turciya-curated-card__top">
@@ -97,9 +114,19 @@ $honest_raw = trim( $honest_raw );
 			<?php if ( ! empty( $hotel['image'] ) ) : ?>
 				<?php
 				$image_alt = ! empty( $hotel['image_alt'] ) ? (string) $hotel['image_alt'] : (string) $hotel['name'];
+				$can_detail = ! empty( $hotel['image'] );
 				if ( $image_remote ) :
 					$image_w = ! empty( $hotel['image_width'] ) ? (int) $hotel['image_width'] : 1200;
 					$image_h = ! empty( $hotel['image_height'] ) ? (int) $hotel['image_height'] : 800;
+					if ( $can_detail ) {
+						echo '<button type="button" class="turciya-curated-card__media-btn" data-hotel-detail-open aria-label="' . esc_attr(
+							sprintf(
+								/* translators: %s: hotel name */
+								__( 'Подробнее об отеле %s', 'zhiraf-ufa' ),
+								(string) $hotel['name']
+							)
+						) . '">';
+					}
 					?>
 					<img
 						class="turciya-curated-card__img"
@@ -110,14 +137,31 @@ $honest_raw = trim( $honest_raw );
 						loading="lazy"
 						decoding="async"
 					/>
+					<?php
+					if ( $can_detail ) {
+						echo '</button>';
+					}
+					?>
 				<?php else : ?>
 					<?php
+					if ( $can_detail ) {
+						echo '<button type="button" class="turciya-curated-card__media-btn" data-hotel-detail-open aria-label="' . esc_attr(
+							sprintf(
+								/* translators: %s: hotel name */
+								__( 'Подробнее об отеле %s', 'zhiraf-ufa' ),
+								(string) $hotel['name']
+							)
+						) . '">';
+					}
 					zhiraf_ufa_img(
 						(string) $hotel['image'],
 						$image_alt,
 						'turciya-curated-card__img',
 						true
 					);
+					if ( $can_detail ) {
+						echo '</button>';
+					}
 					?>
 				<?php endif; ?>
 			<?php endif; ?>
@@ -157,14 +201,18 @@ $honest_raw = trim( $honest_raw );
 		</div>
 	<?php endif; ?>
 	<div class="turciya-curated-card__footer">
-		<div class="turciya-curated-card__price">
-			<span class="turciya-curated-card__price-label"><?php esc_html_e( 'за двоих с перелётом:', 'zhiraf-ufa' ); ?></span>
-			<span class="turciya-curated-card__price-value<?php echo ! empty( $hotel['price_emphasis'] ) ? ' turciya-curated-card__price-value--accent' : ''; ?>">
+		<div class="turciya-curated-card__price" data-price-kind="<?php echo esc_attr( $price_kind ); ?>">
+			<?php if ( '' !== $price_caption ) : ?>
+				<span class="turciya-curated-card__price-label"><?php echo esc_html( $price_caption ); ?></span>
+			<?php endif; ?>
+			<span class="turciya-curated-card__price-value<?php echo ! empty( $hotel['price_emphasis'] ) ? ' turciya-curated-card__price-value--accent' : ''; ?><?php echo 'request' === $price_kind ? ' turciya-curated-card__price-value--request' : ''; ?>">
 				<?php echo esc_html( $price_label ); ?>
 			</span>
-			<span class="turciya-curated-card__price-note">
-				<?php echo esc_html( $price_note ); ?>
-			</span>
+			<?php if ( '' !== $price_note ) : ?>
+				<span class="turciya-curated-card__price-note<?php echo 'live' !== $price_kind ? ' turciya-curated-card__price-note--soft' : ''; ?>">
+					<?php echo esc_html( $price_note ); ?>
+				</span>
+			<?php endif; ?>
 		</div>
 		<button
 			type="button"

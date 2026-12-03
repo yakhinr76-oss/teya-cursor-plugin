@@ -63,6 +63,8 @@ $quiz_cta  = zhiraf_ufa_quiz_cta_label();
 
 	<?php get_template_part( 'template-parts/home/home-office-guarantees' ); ?>
 
+	<?php get_template_part( 'template-parts/home/customer-reviews' ); ?>
+
 	<section class="section section--faq faq-home bg-milky" id="faq-home">
 		<div class="container">
 			<div class="section-head reveal">

@@ -17,9 +17,14 @@
 | catalog-hub.jpg | Copy of travel-passport.jpg | Same as above |
 | team-travel.jpg | Pexels | https://www.pexels.com/photo/3184418/ — Pexels License (не использовать на «О нас» / команде) |
 | team-rafael.jpg | **Клиент** | Портрет Рафаэля (директор), 2026 |
-| team-liana.jpg, team-alina.jpg | **Клиент** | Реальные портреты сотрудников (положить в assets/images) |
+| team-yana.jpg, team-alina.jpg | **Клиент** | Портреты менеджеров Яна и Алина (2026). `team-yana.jpg` — 800×600, вписан в 4:3 для карточек «О нас». |
+| lead-sunset-sea.jpg | **Клиент** | Глобальный панорамный фон баннера заявки (если нет lead-banner/default.jpg) |
+| lead-banner/*.jpg | **Клиент / Pexels** | Панорамы по slug направления (см. lead-banner/README.md). Пока нет — цепочка fallback в inc/destination-lead-banner.php |
+| lead-banner/default.jpg | **Клиент / Pexels** | Универсальный запасной кадр (calm ocean sunset horizon wide) |
 | about-office-gagarin.jpg | **Клиент** | Интерьер офиса (галерея /o-nas/, первый кадр) |
 | about-office-gagarin-home.jpg | **Клиент** | Команда в офисе (главная + второй кадр /o-nas/) |
 | blog-cover-01.jpg | Pexels | https://www.pexels.com/photo/2960885/ — Pexels License |
+
+| reviews/*.webp | **Клиент** | Скриншоты реальных отзывов с Яндекс Карт и Google (ноябрь 2026), webp из uploads `reviews-zhiraf` |
 
 Downloaded 2026-10-17 for local theme assets only (no hotlinking in HTML).

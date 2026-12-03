@@ -433,6 +433,10 @@ function zhiraf_ufa_json_ld() {
 		),
 	);
 
+	if ( function_exists( 'zhiraf_ufa_attach_reviews_schema' ) ) {
+		$data = zhiraf_ufa_attach_reviews_schema( $data );
+	}
+
 	if ( is_singular( 'post' ) ) {
 		$data['@graph'][] = array(
 			'@type'            => 'Article',
@@ -662,4 +666,3 @@ function zhiraf_ufa_faq_json_ld() {
 	echo '<script type="application/ld+json">' . wp_json_encode( $schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) . '</script>' . "\n";
 }
 add_action( 'wp_head', 'zhiraf_ufa_faq_json_ld', 7 );
-

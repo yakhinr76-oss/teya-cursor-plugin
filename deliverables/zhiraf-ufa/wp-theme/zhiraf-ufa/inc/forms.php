@@ -500,15 +500,15 @@ function zhiraf_ufa_render_unified_lead_form( $args = array() ) {
 /**
  * Specialist shown above the destination lead form.
  *
- * Лиана — Средиземное и Красное море, Алина — Азия и дальние пляжи.
+ * Яна — Средиземное и Красное море, Алина — Азия и дальние пляжи.
  *
  * @param string $dest_slug Destination slug.
  * @return array<string,mixed>
  */
 function zhiraf_ufa_destination_lead_expert( $dest_slug ) {
 	$slug  = sanitize_key( (string) $dest_slug );
-	$liana = array( 'turciya', 'egipet', 'rossiya', 'abkhaziya' );
-	$want  = in_array( $slug, $liana, true ) ? 'Лиана' : 'Алина';
+	$yana_slugs = array( 'turciya', 'egipet', 'rossiya', 'abkhaziya' );
+	$want       = in_array( $slug, $yana_slugs, true ) ? 'Яна' : 'Алина';
 	$found = array();
 
 	if ( function_exists( 'zhiraf_ufa_team_roster' ) ) {
@@ -523,7 +523,7 @@ function zhiraf_ufa_destination_lead_expert( $dest_slug ) {
 	if ( empty( $found ) ) {
 		$found = array(
 			'name'  => $want,
-			'image' => 'liana' === sanitize_title( $want ) ? 'team-liana.jpg' : 'team-alina.jpg',
+			'image' => 'yana' === sanitize_title( $want ) ? 'team-yana.jpg' : 'team-alina.jpg',
 			'role'  => __( 'Менеджер по туризму', 'zhiraf-ufa' ),
 		);
 	}

@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ZHIRAF_UFA_VERSION', '1.0.102-dest-instant-messenger' );
+define( 'ZHIRAF_UFA_VERSION', '1.0.101-compact-lead-form' );
 define( 'ZHIRAF_UFA_DIR', get_template_directory() );
 define( 'ZHIRAF_UFA_URI', get_template_directory_uri() );
 
@@ -57,7 +57,6 @@ require_once ZHIRAF_UFA_DIR . '/inc/hub-offer-landings.php';
 require_once ZHIRAF_UFA_DIR . '/inc/cpt-deals.php';
 require_once ZHIRAF_UFA_DIR . '/inc/about-page.php';
 require_once ZHIRAF_UFA_DIR . '/inc/social-icons.php';
-require_once ZHIRAF_UFA_DIR . '/inc/destination-messenger-requests.php';
 require_once ZHIRAF_UFA_DIR . '/inc/messenger-picker.php';
 require_once ZHIRAF_UFA_DIR . '/inc/geo-answer.php';
 require_once ZHIRAF_UFA_DIR . '/inc/seo.php';

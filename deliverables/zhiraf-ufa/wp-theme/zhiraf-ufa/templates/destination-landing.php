@@ -372,9 +372,7 @@ get_template_part(
 	'template-parts/destination/sticky-mobile-bar',
 	null,
 	array(
-		'wa_text'           => function_exists( 'zhiraf_ufa_destination_messenger_request_text' )
-			? zhiraf_ufa_destination_messenger_request_text( $dest_slug, $dest )
-			: sprintf( __( 'Здравствуйте! Нужен подбор тура: %s', 'zhiraf-ufa' ), $dest['quiz_prefill'] ?? $dest_slug ),
+		'wa_text'           => sprintf( __( 'Здравствуйте! Нужен подбор тура: %s', 'zhiraf-ufa' ), $dest['quiz_prefill'] ?? $dest_slug ),
 		'quiz_prefill'      => ! empty( $dest['quiz_prefill'] ) ? $dest['quiz_prefill'] : '',
 		'use_curated_modal'   => $use_curated_landing,
 		'use_turciya_modal'   => $use_curated_landing,

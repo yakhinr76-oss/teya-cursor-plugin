@@ -2834,25 +2834,17 @@
     background: #f5f0e8;
   }
 
-  .dest-landing-cta--banner .hub-offer-messenger-cta__lead,
-  .dest-landing-cta--banner .hub-offer-messenger-cta__toast {
+  .dest-landing-cta--banner .unified-lead-form__banner-note,
+  .dest-landing-cta--banner .unified-lead-form__banner-note a {
     color: var(--color-muted);
   }
-}
 
-.dest-landing-cta--banner .dest-landing-instant-messenger .hub-offer-messenger-cta__lead {
-  color: rgba(255, 255, 255, 0.9);
-}
+  .dest-landing-cta--banner .unified-lead-form__banner-note a {
+    color: #c85a32;
+  }
 
-.dest-landing-cta--banner .dest-landing-instant-messenger .hub-offer-messenger-cta__toast {
-  color: rgba(255, 255, 255, 0.82);
-  text-align: center;
-}
-
-@media (max-width: 767px) {
-  .dest-landing-cta--banner .dest-landing-instant-messenger .hub-offer-messenger-cta__lead,
-  .dest-landing-cta--banner .dest-landing-instant-messenger .hub-offer-messenger-cta__toast {
-    color: var(--color-muted);
+  .dest-landing-cta--banner .unified-lead-form--banner .unified-lead-form__status {
+    color: var(--color-text);
   }
 }
 

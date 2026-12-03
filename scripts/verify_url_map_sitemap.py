@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
-"""Diff 06-url-map.csv indexable URLs vs theme routing (mirrors inc/sitemaps.php)."""
+"""Diff 06-url-map.csv indexable URLs vs theme routing (mirrors inc/sitemaps.php).
+
+Optional legacy coverage check against prod migration CSV (see --legacy-csv).
+"""
 from __future__ import annotations
 
+import argparse
 import csv
 import re
 import sys
 from pathlib import Path
+from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 CSV_PATH = ROOT / "teya-memory/semantic-core/zhiraf-ufa-2026/06-url-map.csv"
+DEFAULT_LEGACY_CSV = ROOT / "deliverables/zhiraf-ufa/zhiraf-ufa-prod-legacy-redirects.csv"
 THEME = ROOT / "deliverables/zhiraf-ufa/wp-theme/zhiraf-ufa"
 
 
@@ -46,9 +52,24 @@ def parse_resort_index(content: str) -> list[str]:
 
 def parse_retired_redirects(redirects_php: str) -> set[str]:
     block = set()
-    for path in re.findall(r"'(/tour/[^']+/)'\s*=>", redirects_php):
+    for path in re.findall(r"'(/[^']+/)'\s*=>", redirects_php):
         block.add(norm(path))
     return block
+
+
+def parse_legacy_redirect_keys(redirects_php: str) -> set[str]:
+    keys: set[str] = set()
+    for path in re.findall(r"'(/[^']*)'\s*=>", redirects_php):
+        keys.add(untrailingslashit(path))
+    return keys
+
+
+def untrailingslashit(path: str) -> str:
+    return (path or "").rstrip("/") or "/"
+
+
+def parse_legacy_attachment_paths(legacy_php: str) -> set[str]:
+    return {untrailingslashit(p) for p in re.findall(r"'(/[^']+)'", legacy_php)}
 
 
 def theme_indexable_paths() -> set[str]:
@@ -81,7 +102,46 @@ def csv_indexable_paths() -> set[str]:
     return indexable
 
 
-def main() -> int:
+def verify_legacy_csv(legacy_csv: Path) -> int:
+    if not legacy_csv.is_file():
+        print(f"BLOCKER: missing legacy CSV {legacy_csv}", file=sys.stderr)
+        return 1
+
+    redirects_php = (THEME / "inc/redirects.php").read_text(encoding="utf-8")
+    legacy_php = (THEME / "inc/legacy-attachments.php").read_text(encoding="utf-8")
+    map_keys = parse_legacy_redirect_keys(redirects_php)
+    attachments = parse_legacy_attachment_paths(legacy_php)
+
+    rows = list(csv.DictReader(legacy_csv.open(encoding="utf-8", newline="")))
+    missing: list[str] = []
+    covered_map = 0
+    covered_attachment = 0
+
+    for row in rows:
+        old_path = untrailingslashit(urlparse(row["old_url"]).path)
+        if old_path in map_keys:
+            covered_map += 1
+            continue
+        if old_path in attachments:
+            covered_attachment += 1
+            continue
+        missing.append(old_path)
+
+    print(f"Legacy CSV rows:              {len(rows)}")
+    print(f"Covered by legacy_redirect_map: {covered_map}")
+    print(f"Covered by legacy_attachments:  {covered_attachment}")
+    print(f"Uncovered:                    {len(missing)}")
+    if missing:
+        print("\nUncovered old paths (add to redirects.php or legacy-attachments.php):")
+        for p in sorted(missing)[:50]:
+            print(f"  - {p}")
+        if len(missing) > 50:
+            print(f"  ... and {len(missing) - 50} more")
+        return 1
+    return 0
+
+
+def verify_semantic_indexable() -> int:
     if not CSV_PATH.is_file():
         print(f"BLOCKER: missing {CSV_PATH}", file=sys.stderr)
         return 1
@@ -108,6 +168,37 @@ def main() -> int:
     else:
         print("In theme, not in CSV: (none)")
     return 1 if (only_csv or only_theme) else 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--legacy-csv",
+        type=Path,
+        nargs="?",
+        const=DEFAULT_LEGACY_CSV,
+        default=None,
+        help="Verify prod legacy redirect CSV coverage in theme (default path if flag has no value).",
+    )
+    parser.add_argument(
+        "--legacy-only",
+        action="store_true",
+        help="Run only legacy CSV coverage (skip 06-url-map diff).",
+    )
+    args = parser.parse_args()
+
+    rc = 0
+    if args.legacy_csv is not None:
+        print("=== Legacy redirect coverage ===")
+        rc = max(rc, verify_legacy_csv(args.legacy_csv))
+        print()
+
+    if args.legacy_only:
+        return rc
+
+    print("=== 06-url-map vs theme ===")
+    rc = max(rc, verify_semantic_indexable())
+    return rc
 
 
 if __name__ == "__main__":

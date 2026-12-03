@@ -9491,22 +9491,6 @@ a.contacts-card__value:hover {
   padding-bottom: 48px;
 }
 
-.about-trust-metrics--duo {
-  grid-template-columns: repeat(2, 1fr);
-  max-width: 720px;
-  margin-left: auto;
-  margin-right: auto;
-}
-
-.about-story-sections h2 {
-  margin-top: 2.25rem;
-  margin-bottom: 0.75rem;
-}
-
-.about-story-sections h2:first-child {
-  margin-top: 0;
-}
-
 .about-trust-metric {
   background: var(--color-white);
   border: 1px solid var(--color-border);
@@ -9646,19 +9630,6 @@ a.contacts-card__value:hover {
   gap: 24px;
 }
 
-.about-team-grid--quad {
-  grid-template-columns: repeat(2, 1fr);
-  max-width: none;
-}
-
-.about-team-card__desc--quote {
-  font-style: italic;
-  color: var(--color-text);
-  border-left: 3px solid var(--color-primary);
-  padding-left: 14px;
-  margin-top: 4px;
-}
-
 .about-team-card {
   background: var(--color-white);
   border: 1px solid var(--color-border);
@@ -9760,16 +9731,8 @@ a.contacts-card__value:hover {
   flex-wrap: wrap;
 }
 
-@media (min-width: 1200px) {
-  .about-team-grid--quad {
-    grid-template-columns: repeat(4, 1fr);
-  }
-}
 @media (max-width: 1024px) {
   .about-trust-metrics {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  .about-trust-metrics--duo {
     grid-template-columns: repeat(2, 1fr);
   }
   .about-team-grid {
@@ -9777,25 +9740,14 @@ a.contacts-card__value:hover {
     max-width: 420px;
     margin: 0 auto;
   }
-  .about-team-grid--quad {
-    max-width: none;
-    grid-template-columns: repeat(2, 1fr);
-  }
 }
 @media (max-width: 768px) {
   .about-trust-metrics {
     grid-template-columns: 1fr;
     margin-top: 0;
   }
-  .about-trust-metrics--duo {
-    grid-template-columns: 1fr;
-    max-width: none;
-  }
   .about-office-gallery,
   .about-story-grid {
-    grid-template-columns: 1fr;
-  }
-  .about-team-grid--quad {
     grid-template-columns: 1fr;
   }
 }

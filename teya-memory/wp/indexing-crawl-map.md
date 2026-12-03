@@ -12,7 +12,7 @@
 | blueprint_ref | `teya-memory/wp/aurora-team-blueprint.md` |
 | url_map_ref | `06-url-map.csv` |
 | theme_seo | `deliverables/zhiraf-ufa/wp-theme/zhiraf-ufa/inc/seo.php` |
-| redirects | `inc/redirects.php` + `teya-memory/seo/old-url-map.csv` (если есть) |
+| redirects | `inc/redirects.php` + `deliverables/zhiraf-ufa/zhiraf-ufa-prod-legacy-redirects.csv` |
 | author | aurora-team-indexing |
 | date | 2026-10-18 |
 | status | ✅ READY (контракт; live verify после cutover на zhiraf-ufa.ru) |

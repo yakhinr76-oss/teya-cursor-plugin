@@ -29,7 +29,7 @@ function zhiraf_ufa_retired_resort_landing_redirects() {
 }
 
 /**
- * 301 map for old paths (see teya-memory/seo/old-url-map.csv).
+ * 301 map for old paths (inventory: deliverables/zhiraf-ufa/zhiraf-ufa-prod-legacy-redirects.csv).
  *
  * @return array<string,string> Request path => target path (relative).
  */
@@ -41,9 +41,15 @@ function zhiraf_ufa_legacy_redirect_map() {
 		'/rasskazy'                    => '/blog/',
 		'/rasskazy/'                   => '/blog/',
 		'/politika-konfidenczialnosti' => '/politika-konfidenczialnosti/',
+		'/category/bez-rubriki'        => '/blog/',
+		'/category/bez-rubriki/'       => '/blog/',
 		// English misspelling → canonical resort slug.
 		'/tour/egipet/hurghada'        => '/tour/egipet/hurgada/',
 		'/tour/egipet/hurghada/'       => '/tour/egipet/hurgada/',
+		'/tour/egypt'                  => '/tour/egipet/',
+		'/tour/egypt/'                 => '/tour/egipet/',
+		'/tour/egipt'                  => '/tour/egipet/',
+		'/tour/egipt/'                 => '/tour/egipet/',
 		// zhiraf-ufa.ru inventory 19.10.2026 (migration/url_map.csv).
 		'/tour/turkey'                 => '/tour/turciya/',
 		'/tour/uae'                    => '/tour/oae/',

@@ -59,6 +59,7 @@ $btn_class         = $compact ? 'btn btn--primary btn--block rounded-xl hub-offe
 		href="<?php echo esc_url( $default_href ); ?>"
 		target="_blank"
 		rel="noopener noreferrer"
+		data-track="messenger"
 	>
 		<?php esc_html_e( 'Написать в WhatsApp →', 'zhiraf-ufa' ); ?>
 	</a>

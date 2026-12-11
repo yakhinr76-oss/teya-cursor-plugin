@@ -223,6 +223,19 @@ def main() -> None:
                 encoding="utf-8",
             )
             print(f"Wrote {path}", file=sys.stderr)
+        snippet_path = out_dir.parent / "hotels_config.countries.snippet.json"
+        existing_countries: dict = {}
+        if snippet_path.is_file():
+            try:
+                previous = json.loads(snippet_path.read_text(encoding="utf-8"))
+            except json.JSONDecodeError:
+                previous = {}
+            if isinstance(previous, dict) and isinstance(previous.get("countries"), dict):
+                existing_countries = previous["countries"]
+        ordered: list[str] = [key for key in existing_countries if isinstance(key, str)]
+        for country in countries:
+            if country not in ordered:
+                ordered.append(country)
         snippet = {
             "schema": "zhiraf.tourvisor-parser.hotels_config.snippet.v1",
             "note": "Merge into local hotels_config.json. hotels_map_url — скачать с GitHub без копипаста после merge в main.",
@@ -231,25 +244,27 @@ def main() -> None:
             "modsearch_batch_note": "Не больше modsearch_hotels_per_request tourvisor_id в одном modsearch; см. search_batches в hotels_map_*.json",
             "countries": {},
         }
-        for c in countries:
-            doc = load_map(c)
-            slug = str(doc.get("country_slug", c))
-            tv_id = int(doc.get("tourvisor_country_id") or 0) or TV_COUNTRY_ID.get(slug, 0)
-            block = {
-                "enabled": True,
-                "country_slug": slug,
-                "tourvisor_country_id": tv_id,
-                "departure_city": "Москва" if slug == "maldives" else "Уфа",
-                "modsearch_hotels_per_request": MODSEARCH_HOTELS_PER_REQUEST,
-                "hotels_map": f"output/hotels_map_{slug}.json",
-                "hotels_map_url": GITHUB_RAW.format(ref="main", slug=slug),
-            }
-            if slug == "maldives":
-                block["departure_city_note"] = (
-                    "modsearch только из Москвы; на сайте — пакет из Уфы со стыковкой"
-                )
-            snippet["countries"][c] = block
-        snippet_path = out_dir.parent / "hotels_config.countries.snippet.json"
+        for country in ordered:
+            if country in countries:
+                doc = load_map(country)
+                slug = str(doc.get("country_slug", country))
+                tv_id = int(doc.get("tourvisor_country_id") or 0) or TV_COUNTRY_ID.get(slug, 0)
+                block = {
+                    "enabled": True,
+                    "country_slug": slug,
+                    "tourvisor_country_id": tv_id,
+                    "departure_city": "Москва" if slug == "maldives" else "Уфа",
+                    "modsearch_hotels_per_request": MODSEARCH_HOTELS_PER_REQUEST,
+                    "hotels_map": f"output/hotels_map_{slug}.json",
+                    "hotels_map_url": GITHUB_RAW.format(ref="main", slug=slug),
+                }
+                if slug == "maldives":
+                    block["departure_city_note"] = (
+                        "modsearch только из Москвы; на сайте — пакет из Уфы со стыковкой"
+                    )
+                snippet["countries"][country] = block
+            elif country in existing_countries:
+                snippet["countries"][country] = existing_countries[country]
         snippet_path.write_text(json.dumps(snippet, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(f"Wrote {snippet_path}", file=sys.stderr)
         return

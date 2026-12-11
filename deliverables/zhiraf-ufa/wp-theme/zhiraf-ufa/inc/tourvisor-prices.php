@@ -4,7 +4,9 @@
  *
  * Parser POSTs output/tourvisor-prices.json to
  * /wp-json/zhiraf/v1/update-prices with header X-Zhiraf-Token.
- * Theme stores the document and overlays Turkey, UAE curated + hotels REST.
+ * Live target is https://zhiraf-ufa.ru. A delivery accepted on b2b-tour.ru
+ * is mirrored to that production endpoint with the same token.
+ * Theme stores the document and overlays curated cards + hotels REST.
  * Tourvisor wins over BG when a row matches.
  *
  * @package Zhiraf_Ufa
@@ -1145,7 +1147,75 @@ function zhiraf_ufa_tourvisor_rest_update( WP_REST_Request $request ) {
 		return $stored;
 	}
 
+	$mirror = zhiraf_ufa_tourvisor_mirror_to_production( $request->get_body() );
+	if ( is_array( $mirror ) ) {
+		$stored['production'] = $mirror;
+	}
+
 	return rest_ensure_response( $stored );
+}
+
+/**
+ * Production inbox. Staging forwards here after a successful local store.
+ *
+ * @return string
+ */
+function zhiraf_ufa_tourvisor_production_webhook_url() {
+	return 'https://zhiraf-ufa.ru/wp-json/zhiraf/v1/update-prices';
+}
+
+/**
+ * Copy a payload accepted on b2b-tour.ru to the live site.
+ * No-op on production, so the forward cannot loop.
+ *
+ * @param string $raw_body Original JSON body.
+ * @return array<string,mixed>|null Null when this request is not staging.
+ */
+function zhiraf_ufa_tourvisor_mirror_to_production( $raw_body ) {
+	if ( ! function_exists( 'zhiraf_ufa_is_staging_host' ) || ! zhiraf_ufa_is_staging_host() ) {
+		return null;
+	}
+	$raw_body = (string) $raw_body;
+	if ( '' === $raw_body ) {
+		return array(
+			'ok'    => false,
+			'error' => 'empty_body',
+		);
+	}
+	$token = zhiraf_ufa_tourvisor_expected_token();
+	if ( strlen( $token ) < 16 ) {
+		return array(
+			'ok'    => false,
+			'error' => 'token_missing',
+		);
+	}
+
+	$response = wp_remote_post(
+		zhiraf_ufa_tourvisor_production_webhook_url(),
+		array(
+			'timeout' => 25,
+			'headers' => array(
+				'Content-Type'   => 'application/json; charset=utf-8',
+				'X-Zhiraf-Token' => $token,
+			),
+			'body'    => $raw_body,
+		)
+	);
+	if ( is_wp_error( $response ) ) {
+		return array(
+			'ok'    => false,
+			'error' => $response->get_error_code(),
+		);
+	}
+
+	$code = (int) wp_remote_retrieve_response_code( $response );
+	$json = json_decode( (string) wp_remote_retrieve_body( $response ), true );
+
+	return array(
+		'ok'     => $code >= 200 && $code < 300 && is_array( $json ) && ! empty( $json['ok'] ),
+		'status' => $code,
+		'count'  => ( is_array( $json ) && isset( $json['count'] ) ) ? (int) $json['count'] : 0,
+	);
 }
 
 /**
@@ -1265,8 +1335,13 @@ function zhiraf_ufa_tourvisor_admin_page() {
 		<?php endif; ?>
 
 		<p>
-			<?php esc_html_e( 'Парсер шлёт свежий JSON сюда. Сайт пишет data/tourvisor-prices.json и подставляет цену на Турции и в /wp-json/zhiraf/v1/hotels. Если есть Tourvisor, цена BG не показывается.', 'zhiraf-ufa' ); ?>
+			<?php esc_html_e( 'Парсер шлёт свежий JSON сюда. Сайт пишет data/tourvisor-prices.json и подставляет цену на карточки curated и в /wp-json/zhiraf/v1/hotels. Если есть Tourvisor, цена BG не показывается.', 'zhiraf-ufa' ); ?>
 		</p>
+		<?php if ( function_exists( 'zhiraf_ufa_is_staging_host' ) && zhiraf_ufa_is_staging_host() ) : ?>
+			<p>
+				<?php esc_html_e( 'Это тестовый сайт. Успешный приём сразу пересылается на боевой https://zhiraf-ufa.ru/wp-json/zhiraf/v1/update-prices тем же токеном.', 'zhiraf-ufa' ); ?>
+			</p>
+		<?php endif; ?>
 		<table class="form-table" role="presentation">
 			<tr>
 				<th scope="row"><?php esc_html_e( 'Endpoint', 'zhiraf-ufa' ); ?></th>

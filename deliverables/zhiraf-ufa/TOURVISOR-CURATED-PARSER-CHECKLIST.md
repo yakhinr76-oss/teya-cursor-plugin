@@ -22,8 +22,8 @@ python3 scripts/export_tourvisor_parser_map.py --flat \
 
 | Окружение | URL |
 |-----------|-----|
-| Стейдж | `POST https://b2b-tour.ru/wp-json/zhiraf/v1/update-prices` |
-| Прод | `POST https://zhiraf-ufa.ru/wp-json/zhiraf/v1/update-prices` |
+| Бой (цель парсера) | `POST https://zhiraf-ufa.ru/wp-json/zhiraf/v1/update-prices` |
+| Стейдж | `POST https://b2b-tour.ru/wp-json/zhiraf/v1/update-prices` — после записи пересылает то же тело на бой |
 
 Заголовок: `X-Zhiraf-Token: <секрет из Настройки → Цены Tourvisor>`.
 
@@ -121,7 +121,7 @@ python push_tourvisor_prices.py
 
 `.env` в корне парсера (см. `TOURVISOR_WEBHOOK_SETUP.md`):
 
-- `ZHIRAF_PRICE_WEBHOOK_URL=https://b2b-tour.ru/wp-json/zhiraf/v1/update-prices`
+- `ZHIRAF_PRICE_WEBHOOK_URL=https://zhiraf-ufa.ru/wp-json/zhiraf/v1/update-prices`
 - `ZHIRAF_TOURVISOR_WEBHOOK_TOKEN=<как в WP → Настройки → Цены Tourvisor>`
 
 Облачный агент **не** имеет Tourvisor login — батч и push только на вашем ПК.
@@ -154,7 +154,7 @@ python push_tourvisor_prices.py
 ## `.env` парсера (фрагмент)
 
 ```env
-ZHIRAF_PRICE_WEBHOOK_URL=https://b2b-tour.ru/wp-json/zhiraf/v1/update-prices
+ZHIRAF_PRICE_WEBHOOK_URL=https://zhiraf-ufa.ru/wp-json/zhiraf/v1/update-prices
 ZHIRAF_TOURVISOR_WEBHOOK_TOKEN=<секрет с сайта>
 # Списки отелей — symlink на theme/data или URL export.json после деплоя
 ```

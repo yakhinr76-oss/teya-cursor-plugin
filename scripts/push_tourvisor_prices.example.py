@@ -4,7 +4,7 @@
 Copy to the parser repo or call from CI. Set env vars only — never commit secrets.
 
 Required:
-  ZHIRAF_PRICE_WEBHOOK_URL   e.g. https://b2b-tour.ru/wp-json/zhiraf/v1/update-prices
+  ZHIRAF_PRICE_WEBHOOK_URL   e.g. https://zhiraf-ufa.ru/wp-json/zhiraf/v1/update-prices
   ZHIRAF_TOURVISOR_WEBHOOK_TOKEN   same value as in WP → Настройки → Цены Tourvisor
 Optional:
   TOURVISOR_PRICES_JSON      path to JSON (default: output/tourvisor-prices.json)

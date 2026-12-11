@@ -18,6 +18,15 @@ if ( ! function_exists( 'add_action' ) ) {
 	}
 }
 
+if ( ! function_exists( 'get_template_directory' ) ) {
+	/**
+	 * @return string
+	 */
+	function get_template_directory() {
+		return dirname( __DIR__ ) . '/deliverables/zhiraf-ufa/wp-theme/zhiraf-ufa';
+	}
+}
+
 require dirname( __DIR__ ) . '/deliverables/zhiraf-ufa/wp-theme/zhiraf-ufa/inc/tourvisor-prices.php';
 
 $failed = 0;
@@ -220,5 +229,11 @@ $vietnam_map      = is_readable( $vietnam_map_path ) ? json_decode( (string) fil
 $vietnam_hotels   = ( is_array( $vietnam_map ) && isset( $vietnam_map['hotels'] ) && is_array( $vietnam_map['hotels'] ) ) ? $vietnam_map['hotels'] : array();
 zhiraf_tv_assert( 25 === count( $vietnam_hotels ), 'vietnam map has 25 hotels' );
 zhiraf_tv_assert( in_array( 'vietnam', zhiraf_ufa_tourvisor_curated_map_countries(), true ), 'vietnam in curated map countries' );
+
+zhiraf_tv_assert(
+	'https://zhiraf-ufa.ru/wp-json/zhiraf/v1/update-prices' === zhiraf_ufa_tourvisor_production_webhook_url(),
+	'production webhook url'
+);
+zhiraf_tv_assert( null === zhiraf_ufa_tourvisor_mirror_to_production( '{"prices":{}}' ), 'mirror is a no-op without staging host' );
 
 exit( $failed > 0 ? 1 : 0 );

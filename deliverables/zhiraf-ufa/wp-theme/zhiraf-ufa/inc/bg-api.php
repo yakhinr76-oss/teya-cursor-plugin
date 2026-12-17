@@ -611,36 +611,39 @@ class Zhiraf_BG_Price_Engine {
 		self::$hotel_catalog = $catalog;
 	}
 
-	public function load_hotel_catalog() {
-		if ( is_array( self::$hotel_catalog ) ) {
-			return self::$hotel_catalog;
-		}
-		$cached = get_transient( 'zhiraf_bg_hotel_catalog_v2' );
-		if ( is_array( $cached ) ) {
-			if ( ! empty( $cached[ self::HOTEL_CATALOG_EMPTY_MARKER ] ) ) {
-				self::$hotel_catalog = array();
-
-				return array();
-			}
-			if ( ! empty( $cached ) ) {
-				self::$hotel_catalog = $cached;
-
-				return $cached;
-			}
-		}
-		if ( ! $this->allow_live_hotel_catalog_fetch() ) {
-			self::$hotel_catalog = array();
-			$this->cache_negative_hotel_catalog();
-
+	/**
+	 * Last successful hotelsJson snapshot. Never the empty-catalog marker.
+	 *
+	 * @return array<string,array{name:string,stars:string}>
+	 */
+	private function hotel_catalog_backup() {
+		$backup = get_option( 'zhiraf_bg_hotel_catalog_v2_backup', array() );
+		if ( ! is_array( $backup ) || ! empty( $backup[ self::HOTEL_CATALOG_EMPTY_MARKER ] ) ) {
 			return array();
 		}
-		$backup = get_option( 'zhiraf_bg_hotel_catalog_v2_backup', array() );
-		if ( is_array( $backup ) && ! empty( $backup ) ) {
-			self::$hotel_catalog = $backup;
-			set_transient( 'zhiraf_bg_hotel_catalog_v2', $backup, DAY_IN_SECONDS );
 
-			return $backup;
+		return $backup;
+	}
+
+	/**
+	 * Calendar date in the site timezone. Card stale-check compares against wp_date().
+	 *
+	 * @return string
+	 */
+	private function price_stamp_date() {
+		if ( function_exists( 'wp_date' ) ) {
+			return wp_date( 'd.m.Y' );
 		}
+
+		return gmdate( 'd.m.Y' );
+	}
+
+	/**
+	 * Download hotelsJson. An empty payload is the only writer of the negative cache.
+	 *
+	 * @return array<string,array{name:string,stars:string}>
+	 */
+	private function fetch_live_hotel_catalog() {
 		$country_ids = array();
 		foreach ( self::$countries as $c ) {
 			$country_ids[ (string) $c['id'] ] = true;
@@ -663,7 +666,46 @@ class Zhiraf_BG_Price_Engine {
 		}
 		$this->persist_hotel_catalog( $catalog );
 
-		return self::$hotel_catalog;
+		return is_array( self::$hotel_catalog ) ? self::$hotel_catalog : array();
+	}
+
+	public function load_hotel_catalog() {
+		if ( is_array( self::$hotel_catalog ) ) {
+			return self::$hotel_catalog;
+		}
+
+		$live     = $this->allow_live_hotel_catalog_fetch();
+		$cached   = get_transient( 'zhiraf_bg_hotel_catalog_v2' );
+		$negative = is_array( $cached ) && ! empty( $cached[ self::HOTEL_CATALOG_EMPTY_MARKER ] );
+
+		// Public page views used to plant this marker. Cron then skipped hotelsJson and parsed 0 prices.
+		if ( $negative && $live ) {
+			delete_transient( 'zhiraf_bg_hotel_catalog_v2' );
+
+			return $this->fetch_live_hotel_catalog();
+		}
+
+		if ( is_array( $cached ) && ! $negative && ! empty( $cached ) ) {
+			self::$hotel_catalog = $cached;
+
+			return $cached;
+		}
+
+		if ( ! $live ) {
+			self::$hotel_catalog = $this->hotel_catalog_backup();
+
+			return self::$hotel_catalog;
+		}
+
+		$backup = $this->hotel_catalog_backup();
+		if ( ! empty( $backup ) ) {
+			self::$hotel_catalog = $backup;
+			set_transient( 'zhiraf_bg_hotel_catalog_v2', $backup, DAY_IN_SECONDS );
+
+			return $backup;
+		}
+
+		return $this->fetch_live_hotel_catalog();
 	}
 
 	/**
@@ -895,7 +937,7 @@ class Zhiraf_BG_Price_Engine {
 			'meta'          => array(
 				'source'         => 'Fallback fixtures',
 				'city_departure' => 'Уфа',
-				'price_date'     => date( 'd.m.Y' ),
+				'price_date'     => $this->price_stamp_date(),
 			),
 			'home_featured' => array(),
 			'destinations'  => array(),
@@ -1335,7 +1377,7 @@ class Zhiraf_BG_Price_Engine {
 			);
 		}
 
-		$price_date = date( 'd.m.Y' );
+		$price_date = $this->price_stamp_date();
 		$disclaimer = sprintf( 'рассчитана по курсу туроператора на %s, итоговая стоимость фиксируется при бронировании', $price_date );
 
 		$bundle = array(
@@ -1354,6 +1396,25 @@ class Zhiraf_BG_Price_Engine {
 		);
 
 		$this->load_hotel_catalog();
+		if ( empty( self::$hotel_catalog ) ) {
+			$sync_log['finished_at'] = time();
+			$sync_log['status']      = 'sync_warning';
+			$sync_log['message']     = 'Каталог отелей пуст (hotelsJson). Текущие цены на сайте не перезаписаны.';
+			update_option( 'zhiraf_bg_last_sync_time', time() );
+			update_option( 'zhiraf_bg_last_sync_status', 'sync_warning' );
+			update_option( 'zhiraf_bg_last_sync_message', $sync_log['message'] );
+			update_option( 'zhiraf_bg_last_sync_count', 0 );
+			update_option( self::LOG_OPTION_KEY, $sync_log );
+
+			return array(
+				'ok'      => false,
+				'message' => $sync_log['message'],
+				'counts'  => array(),
+				'source'  => 'catalog_empty',
+				'status'  => 'sync_warning',
+				'log'     => $sync_log,
+			);
+		}
 		$total_fetched = 0;
 		$counts        = array();
 		$errors        = array();
@@ -1534,7 +1595,7 @@ class Zhiraf_BG_Price_Engine {
 	 */
 	public function parse_price_entries_with_stats( $data, $country_slug, $price_date = '', $disclaimer = '', array &$stats = array() ) {
 		if ( empty( $price_date ) ) {
-			$price_date = date( 'd.m.Y' );
+			$price_date = $this->price_stamp_date();
 		}
 		if ( empty( $disclaimer ) ) {
 			$disclaimer = sprintf( 'рассчитана по курсу туроператора на %s, итоговая стоимость фиксируется при бронировании', $price_date );

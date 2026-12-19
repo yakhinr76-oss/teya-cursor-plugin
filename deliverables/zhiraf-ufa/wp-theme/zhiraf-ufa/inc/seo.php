@@ -372,7 +372,7 @@ function zhiraf_ufa_head_meta() {
 	<meta property="og:image" content="<?php echo esc_url( $og_image ); ?>" />
 	<meta name="twitter:card" content="summary_large_image" />
 	<?php
-	$verification = get_theme_mod( 'zhiraf_yandex_verification', '' );
+	$verification = get_theme_mod( 'zhiraf_yandex_verification', 'ddbec7348a8b1548' );
 	if ( $verification ) {
 		printf( '<meta name="yandex-verification" content="%s" />' . "\n", esc_attr( $verification ) );
 	}

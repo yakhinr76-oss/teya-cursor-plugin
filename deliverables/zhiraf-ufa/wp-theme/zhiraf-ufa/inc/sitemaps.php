@@ -96,6 +96,40 @@ function zhiraf_ufa_sitemap_indexable_tour_urls() {
 }
 
 /**
+ * WP page IDs listed in tour-landings-sitemap (exclude from Yoast page-sitemap.xml).
+ *
+ * @return int[]
+ */
+function zhiraf_ufa_yoast_excluded_tour_landing_page_ids() {
+	static $ids = null;
+	if ( null !== $ids ) {
+		return $ids;
+	}
+
+	$ids = array();
+	if ( function_exists( 'zhiraf_ufa_destination_landing_slugs' ) ) {
+		foreach ( zhiraf_ufa_destination_landing_slugs() as $slug ) {
+			$page = get_page_by_path( 'tour/' . sanitize_title( (string) $slug ) );
+			if ( $page instanceof WP_Post ) {
+				$ids[] = (int) $page->ID;
+			}
+		}
+	}
+	if ( function_exists( 'zhiraf_ufa_offer_landing_slugs' ) ) {
+		foreach ( zhiraf_ufa_offer_landing_slugs() as $slug ) {
+			$page = get_page_by_path( sanitize_title( (string) $slug ) );
+			if ( $page instanceof WP_Post ) {
+				$ids[] = (int) $page->ID;
+			}
+		}
+	}
+
+	$ids = array_values( array_unique( array_filter( array_map( 'intval', $ids ) ) ) );
+
+	return $ids;
+}
+
+/**
  * Exclude non-indexable CPTs from core sitemaps.
  *
  * @param array<string,bool> $post_types Post types.

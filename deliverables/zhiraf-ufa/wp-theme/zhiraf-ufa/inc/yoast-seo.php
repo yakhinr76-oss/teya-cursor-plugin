@@ -72,6 +72,79 @@ function zhiraf_ufa_yoast_exclude_author_sitemap() {
 add_filter( 'wpseo_sitemap_exclude_author', 'zhiraf_ufa_yoast_exclude_author_sitemap' );
 
 /**
+ * Tour landings already live in tour-landings-sitemap.xml — drop duplicates from page-sitemap.xml.
+ *
+ * @param array<int,int> $excluded_ids Post IDs Yoast already excludes.
+ * @return array<int,int>
+ */
+function zhiraf_ufa_yoast_exclude_tour_landing_page_ids( $excluded_ids ) {
+	if ( ! is_array( $excluded_ids ) ) {
+		$excluded_ids = array();
+	}
+	if ( ! function_exists( 'zhiraf_ufa_yoast_excluded_tour_landing_page_ids' ) ) {
+		return $excluded_ids;
+	}
+
+	return array_values( array_unique( array_merge( $excluded_ids, zhiraf_ufa_yoast_excluded_tour_landing_page_ids() ) ) );
+}
+add_filter( 'wpseo_exclude_from_sitemap_by_post_ids', 'zhiraf_ufa_yoast_exclude_tour_landing_page_ids' );
+
+/**
+ * Single canonical via Yoast when the plugin is active (theme defers its own link tag).
+ *
+ * @param string $canonical URL from Yoast.
+ * @return string|false
+ */
+function zhiraf_ufa_yoast_canonical_url( $canonical ) {
+	if ( ! function_exists( 'zhiraf_ufa_canonical_url_for_request' ) ) {
+		return $canonical;
+	}
+	$url = zhiraf_ufa_canonical_url_for_request();
+	if ( '' === $url ) {
+		return $canonical;
+	}
+	$public = function_exists( 'zhiraf_ufa_canonical_public_url' )
+		? zhiraf_ufa_canonical_public_url( $url )
+		: $url;
+
+	return $public ?: $canonical;
+}
+add_filter( 'wpseo_canonical', 'zhiraf_ufa_yoast_canonical_url', 99 );
+
+/**
+ * Blog pagination and category archives: noindex, follow (Yoast robots string).
+ *
+ * @param string $robots Robots directives.
+ * @return string
+ */
+function zhiraf_ufa_yoast_robots_directives( $robots ) {
+	if ( function_exists( 'zhiraf_ufa_request_is_noindex_follow' ) && zhiraf_ufa_request_is_noindex_follow() ) {
+		return 'noindex, follow';
+	}
+
+	return $robots;
+}
+add_filter( 'wpseo_robots', 'zhiraf_ufa_yoast_robots_directives', 99 );
+
+/**
+ * Core wp_robots API — keep pagination/category archives aligned when Yoast is off.
+ *
+ * @param array<string,bool|string> $robots Robots directives.
+ * @return array<string,bool|string>
+ */
+function zhiraf_ufa_wp_robots_noindex_archives( $robots ) {
+	if ( function_exists( 'zhiraf_ufa_request_is_noindex_follow' ) && zhiraf_ufa_request_is_noindex_follow() ) {
+		$robots['noindex'] = true;
+		unset( $robots['index'] );
+		$robots['follow']  = true;
+		unset( $robots['nofollow'] );
+	}
+
+	return $robots;
+}
+add_filter( 'wp_robots', 'zhiraf_ufa_wp_robots_noindex_archives', 20 );
+
+/**
  * Homepage: theme outputs BreadcrumbList only when needed; skip Yoast breadcrumb (fixes Unnamed item).
  *
  * @param bool $is_needed Whether breadcrumb schema is emitted.

@@ -1622,7 +1622,7 @@ function zhiraf_ufa_destination_landing_data() {
 			'name_in'                  => __( 'Армении', 'zhiraf-ufa' ),
 			'h1'                       => __( 'Армению: туры экскурсионные туры из Уфы', 'zhiraf-ufa' ),
 			'title'                    => __( 'Армению из Уфы — подбор тура «Жираф»', 'zhiraf-ufa' ),
-			'description'              => __( 'Пакетные туры в Армению с вылетом из Уфы. Подбор без давления, актуальные цены Wordstat 2026-11-19.', 'zhiraf-ufa' ),
+			'description'              => __( 'Туры в Армению с вылетом из Уфы: Ереван, Севан, Дилижан и 25 проверенных отелей. Подбор отеля и маршрута в агентстве «Жираф».', 'zhiraf-ufa' ),
 			'image'                    => 'country-armeniya.jpg',
 			'image_alt'                => __( 'Армения — античный храм Гарни', 'zhiraf-ufa' ),
 			'intent_block'             => true,

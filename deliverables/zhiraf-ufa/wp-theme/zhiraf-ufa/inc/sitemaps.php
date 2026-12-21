@@ -212,6 +212,23 @@ function zhiraf_ufa_register_yoast_tour_sitemap() {
 add_action( 'init', 'zhiraf_ufa_register_yoast_tour_sitemap', 99 );
 
 /**
+ * Wrap Yoast custom sitemap URL entries in a valid urlset (required by set_sitemap()).
+ *
+ * @param string $url_entries Serialized <url> blocks from the Yoast renderer.
+ * @return string
+ */
+function zhiraf_ufa_yoast_sitemap_urlset_wrap( $url_entries ) {
+	$xml  = '<urlset xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"';
+	$xml .= ' xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"';
+	$xml .= ' xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9';
+	$xml .= ' http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">' . "\n";
+	$xml .= $url_entries;
+	$xml .= '</urlset>';
+
+	return $xml;
+}
+
+/**
  * Output Yoast tour-landings sitemap body.
  */
 function zhiraf_ufa_yoast_render_tour_sitemap() {
@@ -231,5 +248,5 @@ function zhiraf_ufa_yoast_render_tour_sitemap() {
 			)
 		);
 	}
-	$wpseo_sitemaps->set_sitemap( $body );
+	$wpseo_sitemaps->set_sitemap( zhiraf_ufa_yoast_sitemap_urlset_wrap( $body ) );
 }

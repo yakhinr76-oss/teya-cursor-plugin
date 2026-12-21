@@ -112,14 +112,16 @@ function zhiraf_ufa_attach_reviews_schema( array $data ) {
 		return $data;
 	}
 
-	$agg = zhiraf_ufa_google_reviews_aggregate();
-	$org_id = '';
+	$agg           = zhiraf_ufa_google_reviews_aggregate();
+	$org_id        = '';
+	$agency_index  = null;
 	foreach ( $data['@graph'] as $index => $node ) {
 		if ( ! is_array( $node ) || empty( $node['@type'] ) || 'TravelAgency' !== $node['@type'] ) {
 			continue;
 		}
+		$agency_index = (int) $index;
 		$org_id = ! empty( $node['@id'] ) ? (string) $node['@id'] : '';
-		$data['@graph'][ $index ]['aggregateRating'] = array(
+		$data['@graph'][ $agency_index ]['aggregateRating'] = array(
 			'@type'       => 'AggregateRating',
 			'ratingValue' => number_format( (float) $agg['value'], 1, '.', '' ),
 			'reviewCount' => '10',
@@ -133,8 +135,9 @@ function zhiraf_ufa_attach_reviews_schema( array $data ) {
 		return $data;
 	}
 
+	$nested_reviews = array();
 	foreach ( zhiraf_ufa_home_reviews() as $review ) {
-		$data['@graph'][] = array(
+		$nested_reviews[] = array(
 			'@type'        => 'Review',
 			'author'       => array(
 				'@type' => 'Person',
@@ -147,10 +150,11 @@ function zhiraf_ufa_attach_reviews_schema( array $data ) {
 				'bestRating'  => '5',
 				'worstRating' => '1',
 			),
-			'itemReviewed' => array(
-				'@id' => $org_id,
-			),
 		);
+	}
+
+	if ( ! empty( $nested_reviews ) && null !== $agency_index ) {
+		$data['@graph'][ $agency_index ]['review'] = $nested_reviews;
 	}
 
 	return $data;

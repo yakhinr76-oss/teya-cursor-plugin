@@ -298,6 +298,62 @@ function zhiraf_ufa_remove_wp_canonical() {
 add_action( 'init', 'zhiraf_ufa_remove_wp_canonical' );
 
 /**
+ * Whether crawlers should not index the current request but may follow links.
+ *
+ * @return bool
+ */
+function zhiraf_ufa_request_is_noindex_follow() {
+	if ( zhiraf_ufa_is_staging_host() ) {
+		return false;
+	}
+
+	return is_paged() || is_category();
+}
+
+/**
+ * Canonical URL for the current front-end request (virtual /tour/*, destinations, blog, etc.).
+ *
+ * @return string Empty when intentionally omitted (404, search).
+ */
+function zhiraf_ufa_canonical_url_for_request() {
+	if ( is_search() || is_404() ) {
+		return '';
+	}
+	if ( is_front_page() ) {
+		return home_url( '/' );
+	}
+
+	$hub_ctx = function_exists( 'zhiraf_ufa_country_hub_resort_page_context' )
+		? zhiraf_ufa_country_hub_resort_page_context()
+		: null;
+	if ( $hub_ctx ) {
+		return home_url( '/tour/' . $hub_ctx['country'] . '/' );
+	}
+
+	$resort_ctx = function_exists( 'zhiraf_ufa_current_resort_context' ) ? zhiraf_ufa_current_resort_context() : null;
+	if ( $resort_ctx ) {
+		return zhiraf_ufa_resort_url( $resort_ctx['country'], $resort_ctx['resort'] );
+	}
+
+	$exc_slug = function_exists( 'zhiraf_ufa_active_excursion_landing_slug' ) ? zhiraf_ufa_active_excursion_landing_slug() : '';
+	if ( '' !== $exc_slug ) {
+		return home_url( '/tour/' . $exc_slug . '/' );
+	}
+
+	if ( is_singular() ) {
+		return (string) get_permalink();
+	}
+	if ( is_page( 'tour' ) ) {
+		return home_url( '/tour/' );
+	}
+	if ( is_home() ) {
+		return home_url( '/blog/' );
+	}
+
+	return '';
+}
+
+/**
  * Output meta tags and schema.
  */
 function zhiraf_ufa_head_meta() {
@@ -325,20 +381,7 @@ function zhiraf_ufa_head_meta() {
 		$desc = zhiraf_ufa_meta_descriptions()['blog'];
 	}
 
-	$canonical = is_singular() ? get_permalink() : ( is_front_page() ? home_url( '/' ) : ( is_home() ? home_url( '/blog/' ) : '' ) );
-	$hub_ctx   = function_exists( 'zhiraf_ufa_country_hub_resort_page_context' ) ? zhiraf_ufa_country_hub_resort_page_context() : null;
-	$resort_ctx  = zhiraf_ufa_current_resort_context();
-	if ( $hub_ctx ) {
-		$canonical = home_url( '/tour/' . $hub_ctx['country'] . '/' );
-	} elseif ( $resort_ctx ) {
-		$canonical = zhiraf_ufa_resort_url( $resort_ctx['country'], $resort_ctx['resort'] );
-	} elseif ( is_page() && function_exists( 'zhiraf_ufa_offer_landing_slugs' ) ) {
-		$slug = get_post_field( 'post_name', get_queried_object_id() );
-		if ( in_array( $slug, zhiraf_ufa_offer_landing_slugs(), true ) ) {
-			$canonical = get_permalink( get_queried_object_id() );
-		}
-	}
-	$canonical = zhiraf_ufa_canonical_public_url( $canonical );
+	$canonical = zhiraf_ufa_canonical_public_url( zhiraf_ufa_canonical_url_for_request() );
 	$is_staging = zhiraf_ufa_is_staging_host();
 
 	if ( $is_staging ) {
@@ -347,6 +390,8 @@ function zhiraf_ufa_head_meta() {
 		echo '<meta name="robots" content="noindex, follow" />' . "\n";
 	} elseif ( is_search() || is_404() ) {
 		echo '<meta name="robots" content="noindex, follow" />' . "\n";
+	} elseif ( zhiraf_ufa_request_is_noindex_follow() ) {
+		echo '<meta name="robots" content="noindex, follow" />' . "\n";
 	} else {
 		echo '<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />' . "\n";
 	}
@@ -354,7 +399,7 @@ function zhiraf_ufa_head_meta() {
 	if ( $desc ) {
 		printf( '<meta name="description" content="%s" />' . "\n", esc_attr( wp_strip_all_tags( $desc ) ) );
 	}
-	if ( $canonical ) {
+	if ( $canonical && ! class_exists( 'WPSEO_Options', false ) ) {
 		printf( '<link rel="canonical" href="%s" />' . "\n", esc_url( $canonical ) );
 	}
 

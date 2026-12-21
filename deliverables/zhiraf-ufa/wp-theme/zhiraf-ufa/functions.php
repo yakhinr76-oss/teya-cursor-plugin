@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ZHIRAF_UFA_VERSION', '1.0.105-team-yana-photo' );
+define( 'ZHIRAF_UFA_VERSION', '1.0.106-seo-audit-2112' );
 define( 'ZHIRAF_UFA_DIR', get_template_directory() );
 define( 'ZHIRAF_UFA_URI', get_template_directory_uri() );
 
@@ -60,6 +60,7 @@ require_once ZHIRAF_UFA_DIR . '/inc/social-icons.php';
 require_once ZHIRAF_UFA_DIR . '/inc/messenger-picker.php';
 require_once ZHIRAF_UFA_DIR . '/inc/geo-answer.php';
 require_once ZHIRAF_UFA_DIR . '/inc/seo.php';
+require_once ZHIRAF_UFA_DIR . '/inc/yoast-seo.php';
 require_once ZHIRAF_UFA_DIR . '/inc/sitemaps.php';
 require_once ZHIRAF_UFA_DIR . '/inc/customizer.php';
 require_once ZHIRAF_UFA_DIR . '/inc/breadcrumbs.php';

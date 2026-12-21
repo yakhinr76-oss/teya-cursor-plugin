@@ -132,7 +132,7 @@ add_filter( 'robots_txt', 'zhiraf_ufa_robots_txt', 10, 2 );
  */
 function zhiraf_ufa_meta_descriptions() {
 	return array(
-		'home'     => 'Туры и путёвки с вылетом из Уфы: туроператор подберёт 2–4 варианта под даты и бюджет. Офис на Гагарина. «Жираф» с 2011 года.',
+		'home'     => 'Туры и путёвки с вылетом из Уфы: турагентство «Жираф» подберёт 2–4 варианта под даты и бюджет. Офис на ул. Гагарина, ООО «Жираф» с 2011 года.',
 		'o-nas'    => 'История семейного турагентства с 2011 года: команда, ценности, реестр ТА 0012822.',
 		'kontakty' => 'Телефон +7 901 810-50-18, email office@zhiraf-ufa.ru, часы работы, карта, реквизиты ООО «Жираф».',
 		'tour'              => 'Турция, ОАЭ, Египет, Таиланд и Вьетнам — пакетные туры из Уфы. Подбор без прайс-борда на сайте. Квиз за 2 минуты.',
@@ -372,7 +372,7 @@ function zhiraf_ufa_head_meta() {
 	<meta property="og:image" content="<?php echo esc_url( $og_image ); ?>" />
 	<meta name="twitter:card" content="summary_large_image" />
 	<?php
-	$verification = get_theme_mod( 'zhiraf_yandex_verification', '' );
+	$verification = get_theme_mod( 'zhiraf_yandex_verification', 'ddbec7348a8b1548' );
 	if ( $verification ) {
 		printf( '<meta name="yandex-verification" content="%s" />' . "\n", esc_attr( $verification ) );
 	}
